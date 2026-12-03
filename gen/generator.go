@@ -244,7 +244,6 @@ type YamlConfigAttribute struct {
 	NullOnEmpty               bool                  `yaml:"null_on_empty"`
 	CustomModifier            string                `yaml:"custom_modifier"`
 	AlwaysInclude             bool                  `yaml:"always_include"`
-	IgnoreExtraResponseValues bool                  `yaml:"ignore_extra_response_values"`
 	GetIfUnsetOnUpdate        bool                  `yaml:"get_if_unset_on_update"`
 }
 
@@ -1361,11 +1360,6 @@ func validateAttributeKeys(attrs []YamlConfigAttribute, parent string) error {
 		}
 		if attr.ReferenceNsoDevice && (attr.Type != "String" || attr.Value != "" || attr.WriteOnly) {
 			return fmt.Errorf("attribute %q sets reference_nso_device, which needs a String attribute that is sent to the controller and has no fixed value", name)
-		}
-		// KeepStringSetIn handles only a String Set; on a List the generated call would use the wrong
-		// helper or panic.
-		if attr.IgnoreExtraResponseValues && (attr.Type != "Set" || attr.ElementType != "String") {
-			return fmt.Errorf("attribute %q sets ignore_extra_response_values, which is only supported on String Set attributes, but it has type %q element_type %q", name, attr.Type, attr.ElementType)
 		}
 		if attr.WriteOnlyTFNative && (!attr.WriteOnly || attr.WriteOnlyTF || attr.Computed || attr.DefaultValue != "") {
 			return fmt.Errorf("attribute %q sets write_only_tf_native, which requires write_only and cannot be combined with write_only_tf, computed, or default_value", name)

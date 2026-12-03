@@ -144,8 +144,6 @@ func TestValidateAttributeKeys(t *testing.T) {
 		{"unknown encoding", []YamlConfigAttribute{{ModelName: "x", Type: "Bool", TypeYangBool: "flag"}}, true},
 		{"encoding on a string", []YamlConfigAttribute{{ModelName: "x", Type: "String", TypeYangBool: "empty"}}, true},
 		{"nested error is found", []YamlConfigAttribute{{ModelName: "list", Type: "List", Attributes: []YamlConfigAttribute{{ModelName: "x", Type: "Int64", TypeYangBool: "empty"}}}}, true},
-		{"ignore extra values on a String Set", []YamlConfigAttribute{{ModelName: "x", Type: "Set", ElementType: "String", IgnoreExtraResponseValues: true}}, false},
-		{"ignore extra values on a List", []YamlConfigAttribute{{ModelName: "x", Type: "List", ElementType: "String", IgnoreExtraResponseValues: true}}, true},
 		{"write only tf native", []YamlConfigAttribute{{ModelName: "x", Type: "String", WriteOnly: true, WriteOnlyTFNative: true}}, false},
 		{"write only tf native without write only", []YamlConfigAttribute{{ModelName: "x", Type: "String", WriteOnlyTFNative: true}}, true},
 		{"write only tf native with write only tf", []YamlConfigAttribute{{ModelName: "x", Type: "String", WriteOnly: true, WriteOnlyTF: true, WriteOnlyTFNative: true}}, true},

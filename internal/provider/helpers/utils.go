@@ -18,8 +18,6 @@
 package helpers
 
 import (
-	"context"
-
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/tidwall/gjson"
@@ -64,25 +62,6 @@ func GetStringSet(result []gjson.Result) types.Set {
 		v[r] = types.StringValue(result[r].String())
 	}
 	return types.SetValueMust(types.StringType, v)
-}
-
-// Used when GET expands inherited members (for example child ids returned for a parent object), so they do not appear as drift against a
-// parent-only configuration. GET does not distinguish inherited children from values assigned by the controller, so those are dropped too.
-// state must be a types.Set of strings (not a List).
-func KeepStringSetIn(ctx context.Context, state types.Set, api []gjson.Result) types.Set {
-	allow := make(map[string]struct{}, len(api))
-	for _, v := range api {
-		allow[v.String()] = struct{}{}
-	}
-	var stateVals []string
-	_ = state.ElementsAs(ctx, &stateVals, false)
-	kept := make([]attr.Value, 0, len(stateVals))
-	for _, v := range stateVals {
-		if _, ok := allow[v]; ok {
-			kept = append(kept, types.StringValue(v))
-		}
-	}
-	return types.SetValueMust(types.StringType, kept)
 }
 
 func GetInt64Set(result []gjson.Result) types.Set {
