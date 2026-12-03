@@ -35,23 +35,23 @@ import (
 
 // Ensure the implementation satisfies the expected interfaces.
 var (
-	_ datasource.DataSource              = &DemandMatrixDomainDataSource{}
-	_ datasource.DataSourceWithConfigure = &DemandMatrixDomainDataSource{}
+	_ datasource.DataSource              = &DemandMatrixDomainsDataSource{}
+	_ datasource.DataSourceWithConfigure = &DemandMatrixDomainsDataSource{}
 )
 
-func NewDemandMatrixDomainDataSource() datasource.DataSource {
-	return &DemandMatrixDomainDataSource{}
+func NewDemandMatrixDomainsDataSource() datasource.DataSource {
+	return &DemandMatrixDomainsDataSource{}
 }
 
-type DemandMatrixDomainDataSource struct {
+type DemandMatrixDomainsDataSource struct {
 	clients map[string]*cw.Client
 }
 
-func (d *DemandMatrixDomainDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
-	resp.TypeName = req.ProviderTypeName + "_demand_matrix_domain"
+func (d *DemandMatrixDomainsDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_demand_matrix_domains"
 }
 
-func (d *DemandMatrixDomainDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+func (d *DemandMatrixDomainsDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
 		MarkdownDescription: "This data source can read the demand matrix state of one domain.",
@@ -77,7 +77,7 @@ func (d *DemandMatrixDomainDataSource) Schema(ctx context.Context, req datasourc
 	}
 }
 
-func (d *DemandMatrixDomainDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, _ *datasource.ConfigureResponse) {
+func (d *DemandMatrixDomainsDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, _ *datasource.ConfigureResponse) {
 	if req.ProviderData == nil {
 		return
 	}
@@ -87,16 +87,16 @@ func (d *DemandMatrixDomainDataSource) Configure(_ context.Context, req datasour
 
 // clientFor returns the client of the selected instance, bound to ctx. An empty
 // instance selects the default client. An unknown instance adds an error to diags.
-func (d *DemandMatrixDomainDataSource) clientFor(ctx context.Context, instance string, diags *diag.Diagnostics) (cw.Client, bool) {
+func (d *DemandMatrixDomainsDataSource) clientFor(ctx context.Context, instance string, diags *diag.Diagnostics) (cw.Client, bool) {
 	return clientFor(ctx, d.clients, instance, diags)
 }
 
 // End of section. //template:end model
 
 // Section below is generated&owned by "gen/generator.go". //template:begin read
-func (d *DemandMatrixDomainDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+func (d *DemandMatrixDomainsDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	applyProviderMeta(d.clients, ctx, req.ProviderMeta)
-	var config DemandMatrixDomain
+	var config DemandMatrixDomains
 
 	// Read config
 	diags := req.Config.Get(ctx, &config)

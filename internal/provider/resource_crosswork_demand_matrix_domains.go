@@ -42,24 +42,24 @@ import (
 // Section below is generated&owned by "gen/generator.go". //template:begin model
 
 // Ensure provider defined types fully satisfy framework interfaces
-var _ resource.Resource = &DemandMatrixDomainResource{}
-var _ resource.ResourceWithImportState = &DemandMatrixDomainResource{}
+var _ resource.Resource = &DemandMatrixDomainsResource{}
+var _ resource.ResourceWithImportState = &DemandMatrixDomainsResource{}
 
-func NewDemandMatrixDomainResource() resource.Resource {
-	return &DemandMatrixDomainResource{}
+func NewDemandMatrixDomainsResource() resource.Resource {
+	return &DemandMatrixDomainsResource{}
 }
 
-type DemandMatrixDomainResource struct {
+type DemandMatrixDomainsResource struct {
 	clients               map[string]*cw.Client
 	AllowExistingOnCreate bool
 	cache                 *ThreadSafeCache
 }
 
-func (r *DemandMatrixDomainResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
-	resp.TypeName = req.ProviderTypeName + "_demand_matrix_domain"
+func (r *DemandMatrixDomainsResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_demand_matrix_domains"
 }
 
-func (r *DemandMatrixDomainResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+func (r *DemandMatrixDomainsResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
 		MarkdownDescription: helpers.NewAttributeDescription("This resource can enable the demand matrix of one domain. The controller creates the domains, so the domain must exist.").String,
@@ -93,7 +93,7 @@ func (r *DemandMatrixDomainResource) Schema(ctx context.Context, req resource.Sc
 	}
 }
 
-func (r *DemandMatrixDomainResource) Configure(_ context.Context, req resource.ConfigureRequest, _ *resource.ConfigureResponse) {
+func (r *DemandMatrixDomainsResource) Configure(_ context.Context, req resource.ConfigureRequest, _ *resource.ConfigureResponse) {
 	if req.ProviderData == nil {
 		return
 	}
@@ -105,16 +105,16 @@ func (r *DemandMatrixDomainResource) Configure(_ context.Context, req resource.C
 
 // clientFor returns the client of the selected instance, bound to ctx. An empty
 // instance selects the default client. An unknown instance adds an error to diags.
-func (r *DemandMatrixDomainResource) clientFor(ctx context.Context, instance string, diags *diag.Diagnostics) (cw.Client, bool) {
+func (r *DemandMatrixDomainsResource) clientFor(ctx context.Context, instance string, diags *diag.Diagnostics) (cw.Client, bool) {
 	return clientFor(ctx, r.clients, instance, diags)
 }
 
 // End of section. //template:end model
 
 // Section below is generated&owned by "gen/generator.go". //template:begin create
-func (r *DemandMatrixDomainResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+func (r *DemandMatrixDomainsResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	applyProviderMeta(r.clients, ctx, req.ProviderMeta)
-	var plan DemandMatrixDomain
+	var plan DemandMatrixDomains
 
 	// Read plan
 	diags := req.Plan.Get(ctx, &plan)
@@ -131,7 +131,7 @@ func (r *DemandMatrixDomainResource) Create(ctx context.Context, req resource.Cr
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Create", plan.Id.ValueString()))
 
 	// Create object
-	body := plan.toBody(ctx, DemandMatrixDomain{})
+	body := plan.toBody(ctx, DemandMatrixDomains{})
 
 	params := ""
 	res, err := c.Post(plan.getPath()+params, body, cw.UseMutex)
@@ -150,9 +150,9 @@ func (r *DemandMatrixDomainResource) Create(ctx context.Context, req resource.Cr
 // End of section. //template:end create
 
 // Section below is generated&owned by "gen/generator.go". //template:begin read
-func (r *DemandMatrixDomainResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+func (r *DemandMatrixDomainsResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	applyProviderMeta(r.clients, ctx, req.ProviderMeta)
-	var state DemandMatrixDomain
+	var state DemandMatrixDomains
 
 	// Read state
 	diags := req.State.Get(ctx, &state)
@@ -199,9 +199,9 @@ func (r *DemandMatrixDomainResource) Read(ctx context.Context, req resource.Read
 // End of section. //template:end read
 
 // Section below is generated&owned by "gen/generator.go". //template:begin update
-func (r *DemandMatrixDomainResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+func (r *DemandMatrixDomainsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	applyProviderMeta(r.clients, ctx, req.ProviderMeta)
-	var plan, state DemandMatrixDomain
+	var plan, state DemandMatrixDomains
 
 	// Read plan
 	diags := req.Plan.Get(ctx, &plan)
@@ -240,9 +240,9 @@ func (r *DemandMatrixDomainResource) Update(ctx context.Context, req resource.Up
 // End of section. //template:end update
 
 // Section below is generated&owned by "gen/generator.go". //template:begin delete
-func (r *DemandMatrixDomainResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+func (r *DemandMatrixDomainsResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	applyProviderMeta(r.clients, ctx, req.ProviderMeta)
-	var state DemandMatrixDomain
+	var state DemandMatrixDomains
 
 	// Read state
 	diags := req.State.Get(ctx, &state)
@@ -277,7 +277,7 @@ func (r *DemandMatrixDomainResource) Delete(ctx context.Context, req resource.De
 // End of section. //template:end delete
 
 // Section below is generated&owned by "gen/generator.go". //template:begin import
-func (r *DemandMatrixDomainResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+func (r *DemandMatrixDomainsResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	idParts := strings.Split(req.ID, ",")
 
 	if len(idParts) != 1 || idParts[0] == "" {
@@ -294,9 +294,9 @@ func (r *DemandMatrixDomainResource) ImportState(ctx context.Context, req resour
 // End of section. //template:end import
 
 // Section below is generated&owned by "gen/generator.go". //template:begin readcache
-func (r *DemandMatrixDomainResource) ReadCache(ctx context.Context, c *cw.Client, req resource.ReadRequest, state DemandMatrixDomain, params string) (cw.Res, error) {
+func (r *DemandMatrixDomainsResource) ReadCache(ctx context.Context, c *cw.Client, req resource.ReadRequest, state DemandMatrixDomains, params string) (cw.Res, error) {
 	var err error
-	cacheKey := "DemandMatrixDomain::" + state.Instance.ValueString() + "::"
+	cacheKey := "DemandMatrixDomains::" + state.Instance.ValueString() + "::"
 
 	_, cacheSuffix, found := strings.Cut(params, "?")
 	queryPart, err := url.ParseQuery(cacheSuffix)

@@ -1,5 +1,5 @@
 ---
-name: Demand Matrix Domain
+name: Demand Matrix Domains
 rest_endpoint: /crosswork/optima/api/v1/enableDdm
 get_rest_endpoint: /crosswork/optima/api/v1/getDdmDomains
 get_no_id: true

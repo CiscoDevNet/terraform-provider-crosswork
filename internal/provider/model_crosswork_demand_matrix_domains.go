@@ -29,7 +29,7 @@ import (
 // End of section. //template:end imports
 
 // Section below is generated&owned by "gen/generator.go". //template:begin types
-type DemandMatrixDomain struct {
+type DemandMatrixDomains struct {
 	Instance types.String `tfsdk:"instance"`
 	Id       types.String `tfsdk:"id"`
 	DomainId types.String `tfsdk:"domain_id"`
@@ -39,7 +39,7 @@ type DemandMatrixDomain struct {
 // End of section. //template:end types
 
 // Section below is generated&owned by "gen/generator.go". //template:begin getPath
-func (data DemandMatrixDomain) getPath() string {
+func (data DemandMatrixDomains) getPath() string {
 	return "/crosswork/optima/api/v1/enableDdm"
 }
 
@@ -51,7 +51,7 @@ func (data DemandMatrixDomain) getPath() string {
 
 // Section below is generated&owned by "gen/generator.go". //template:begin getPathDelete
 
-func (data DemandMatrixDomain) getPathDelete() string {
+func (data DemandMatrixDomains) getPathDelete() string {
 	return "/crosswork/optima/api/v1/enableDdm"
 }
 
@@ -59,7 +59,7 @@ func (data DemandMatrixDomain) getPathDelete() string {
 
 // Section below is generated&owned by "gen/generator.go". //template:begin getPathGet
 
-func (data DemandMatrixDomain) getPathGet() string {
+func (data DemandMatrixDomains) getPathGet() string {
 	return "/crosswork/optima/api/v1/getDdmDomains"
 }
 
@@ -86,7 +86,7 @@ func (data DemandMatrixDomain) getPathGet() string {
 // End of section. //template:end getPathIdQuery
 
 // Section below is generated&owned by "gen/generator.go". //template:begin toBody
-func (data DemandMatrixDomain) toBody(ctx context.Context, state DemandMatrixDomain) string {
+func (data DemandMatrixDomains) toBody(ctx context.Context, state DemandMatrixDomains) string {
 	body := ""
 	put := false
 	if state.Id.ValueString() != "" {
@@ -105,7 +105,7 @@ func (data DemandMatrixDomain) toBody(ctx context.Context, state DemandMatrixDom
 // End of section. //template:end toBody
 
 // Section below is generated&owned by "gen/generator.go". //template:begin fromBody
-func (data *DemandMatrixDomain) fromBody(ctx context.Context, res gjson.Result) {
+func (data *DemandMatrixDomains) fromBody(ctx context.Context, res gjson.Result) {
 	if value := res.Get("domainId"); value.Exists() {
 		data.DomainId = types.StringValue(value.String())
 	} else {
@@ -121,7 +121,7 @@ func (data *DemandMatrixDomain) fromBody(ctx context.Context, res gjson.Result) 
 // End of section. //template:end fromBody
 
 // Section below is generated&owned by "gen/generator.go". //template:begin updateFromBody
-func (data *DemandMatrixDomain) updateFromBody(ctx context.Context, res gjson.Result) {
+func (data *DemandMatrixDomains) updateFromBody(ctx context.Context, res gjson.Result) {
 	if value := res.Get("domainId"); value.Exists() && !data.DomainId.IsNull() {
 		data.DomainId = types.StringValue(value.String())
 	} else {
@@ -137,7 +137,7 @@ func (data *DemandMatrixDomain) updateFromBody(ctx context.Context, res gjson.Re
 // End of section. //template:end updateFromBody
 
 // Section below is generated&owned by "gen/generator.go". //template:begin isNull
-func (data *DemandMatrixDomain) isNull(ctx context.Context, res gjson.Result) bool {
+func (data *DemandMatrixDomains) isNull(ctx context.Context, res gjson.Result) bool {
 	if !data.Enable.IsNull() {
 		return false
 	}

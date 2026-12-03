@@ -28,19 +28,19 @@ import (
 // End of section. //template:end imports
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSource
-func TestAccDataSourceCwDemandMatrixDomain(t *testing.T) {
+func TestAccDataSourceCwDemandMatrixDomains(t *testing.T) {
 	if os.Getenv("OPTIMIZATION") == "" {
 		t.Skip("skipping test, set environment variable OPTIMIZATION")
 	}
 	var checks []resource.TestCheckFunc
-	checks = append(checks, resource.TestCheckResourceAttr("data.crosswork_demand_matrix_domain.test", "domain_id", "32"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.crosswork_demand_matrix_domain.test", "enable", "true"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.crosswork_demand_matrix_domains.test", "domain_id", "32"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.crosswork_demand_matrix_domains.test", "enable", "true"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccDataSourceCwDemandMatrixDomainConfig(),
+				Config: testAccDataSourceCwDemandMatrixDomainsConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
 		},
@@ -53,15 +53,15 @@ func TestAccDataSourceCwDemandMatrixDomain(t *testing.T) {
 // End of section. //template:end testPrerequisites
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSourceConfig
-func testAccDataSourceCwDemandMatrixDomainConfig() string {
-	config := `resource "crosswork_demand_matrix_domain" "test" {` + "\n"
+func testAccDataSourceCwDemandMatrixDomainsConfig() string {
+	config := `resource "crosswork_demand_matrix_domains" "test" {` + "\n"
 	config += `	domain_id = "32"` + "\n"
 	config += `	enable = true` + "\n"
 	config += `}` + "\n"
 
 	config += `
-		data "crosswork_demand_matrix_domain" "test" {
-			id = crosswork_demand_matrix_domain.test.id
+		data "crosswork_demand_matrix_domains" "test" {
+			id = crosswork_demand_matrix_domains.test.id
 		}
 	`
 	return config
