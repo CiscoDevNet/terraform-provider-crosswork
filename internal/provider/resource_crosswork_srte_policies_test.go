@@ -19,6 +19,7 @@ package provider
 
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
+	"fmt"
 	"os"
 	"testing"
 
@@ -138,3 +139,51 @@ func testAccCwSRTEPoliciesConfig_all() string {
 }
 
 // End of section. //template:end testAccConfigAll
+
+// Written by hand: acceptance tests that the generated test cannot express. The generator keeps everything below the last template section.
+
+// Steps a definition cannot express: an explicit path that becomes a dynamic one, paths that are written in another order than
+// NSO returns them (it sorts them by preference), a change of the color and of the tail end (the device policy is named after
+// both, so NSO removes the old policy and creates the new one in the same call), a move to the other head end, and a new name,
+// which replaces the policy: the old one is deleted and the new one, with the same head end, color and tail end, created in the
+// same apply, which NSO refuses ("Service still in zombie state") unless the delete waited for the plan to go.
+// The head ends are build-router-1 and build-router-2, always onboarded and synced with NSO; the test leaves them as they were.
+// Color 999 is the color of the policy tests.
+
+const policyRes = "crosswork_srte_policies.test"
+
+// Paths change from explicit to dynamic, two paths written in the opposite order of their preference must leave the plan
+// empty, and the head end moves to another device, which NSO cleans on the first.
+func TestAccCwSRTEPoliciesLifecycle(t *testing.T) {
+	const first, second = "build-router-1", "build-router-2"
+	const sidList = `
+resource "crosswork_srte_sid_lists" "test" {
+  name = "cwtest-policy-life-sl"
+  sids = [{ index = 1, label = 16001 }, { index = 2, address = "192.0.2.10" }]
+}
+`
+	explicit := `{ preference = 100, explicit_sid_lists = [{ name = crosswork_srte_sid_lists.test.name, weight = 10 }] }`
+	dynamic := `{ preference = 200, dynamic_pce = true, dynamic_metric_type = "igp" }`
+	config := func(name, head, tail string, color int, paths ...string) string {
+		list := ""
+		for _, p := range paths {
+			list += "    " + p + ",\n"
+		}
+		return sidList + fmt.Sprintf("resource \"crosswork_srte_policies\" \"test\" {\n  name     = %q\n  head_end = %q\n  tail_end = %q\n  color    = %d\n  paths = [\n%s  ]\n}\n", name, head, tail, color, list)
+	}
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{Config: config("cwtest-policy-life", first, "192.0.2.61", 999, explicit), Check: resource.TestCheckResourceAttr(policyRes, "paths.0.explicit_sid_lists.#", "1")})
+	steps = append(steps, resource.TestStep{Config: config("cwtest-policy-life", first, "192.0.2.61", 999, `{ preference = 100, dynamic_pce = true, dynamic_metric_type = "igp" }`), Check: resource.TestCheckResourceAttr(policyRes, "paths.0.dynamic_metric_type", "igp")})
+	// two paths, written in the opposite order of the preference: NSO returns them sorted and the plan must stay empty
+	steps = append(steps, resource.TestStep{Config: config("cwtest-policy-life", first, "192.0.2.61", 999, dynamic, explicit), Check: resource.TestCheckResourceAttr(policyRes, "paths.#", "2")})
+	steps = append(steps, resource.TestStep{Config: config("cwtest-policy-life", first, "192.0.2.62", 998, dynamic, explicit), Check: resource.TestCheckResourceAttr(policyRes, "color", "998")})
+	// the other head end: NSO removes the policy from the first and pushes it to the second
+	steps = append(steps, resource.TestStep{Config: config("cwtest-policy-life", second, "192.0.2.62", 998, dynamic, explicit), Check: resource.TestCheckResourceAttr(policyRes, "head_end", second)})
+	steps = append(steps, resource.TestStep{Config: config("cwtest-policy-life-b", second, "192.0.2.62", 998, dynamic, explicit), Check: resource.TestCheckResourceAttr(policyRes, "name", "cwtest-policy-life-b")})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}

@@ -19,9 +19,17 @@ package provider
 
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	cw "github.com/netascode/go-crosswork"
+	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
 )
 
 // End of section. //template:end imports
@@ -177,3 +185,313 @@ func testAccCwNetworkDevicesConfig_all() string {
 }
 
 // End of section. //template:end testAccConfigAll
+
+// Written by hand: acceptance tests that the generated test cannot express. The generator keeps everything below the last template section.
+
+// Covers the updates of crosswork_network_devices that the controller refuses while a device is admin up (the update runs
+// it as down, change, up) and the ones it accepts.
+
+type fieldsDevice struct {
+	name      string
+	admin     string
+	reach     string
+	sshPort   int
+	ip        string
+	snmp      bool
+	caps      string
+	extraAttr string
+}
+
+func (d fieldsDevice) config() string {
+	rows := fmt.Sprintf(`{ protocol = "ROBOT_MSVC_TRANS_SSH", ip_address = %q, prefix_length = 24, port = %d, timeout = 60 }`, d.ip, d.sshPort)
+	if d.snmp {
+		rows += fmt.Sprintf(`, { protocol = "ROBOT_MSVC_TRANS_SNMP", ip_address = %q, prefix_length = 24, port = 161, timeout = 60 }`, d.ip)
+	}
+	var b strings.Builder
+	b.WriteString(`resource "crosswork_network_devices" "test" {` + "\n")
+	b.WriteString(fmt.Sprintf("\tname = %q\n\thost_name = \"cwtest-fields\"\n\tsoftware_type = \"IOS XR\"\n", d.name))
+	b.WriteString("\tcredential_profile = crosswork_credential_profiles.device_test.id\n")
+	b.WriteString(fmt.Sprintf("\tadmin_state = %q\n\treachability_check = %q\n\tcapabilities = [%s]\n", d.admin, d.reach, d.caps))
+	b.WriteString("\tconnectivity = [" + rows + "]\n")
+	b.WriteString(d.extraAttr)
+	b.WriteString("}\n")
+	return b.String()
+}
+
+// Fields the controller refuses to change while the device is admin up (the reachability check, the connectivity rows and
+// capabilities, the routing ids): the provider takes the device down, changes it and brings it up again.
+func TestAccCwNetworkDevicesVariantsAdminState(t *testing.T) {
+	const res = "crosswork_network_devices.test"
+	const up, down = "ROBOT_ADMIN_STATE_UP", "ROBOT_ADMIN_STATE_DOWN"
+	base := fieldsDevice{name: "cwtest-gen-device-fields", admin: up, reach: "REACH_CHECK_ENABLE", sshPort: 22, ip: "192.0.2.233", snmp: true, caps: `"SNMP", "YANG_CLI"`}
+	with := func(f func(*fieldsDevice)) string {
+		d := base
+		f(&d)
+		return testAccCwNetworkDevicesPrerequisitesConfig + d.config()
+	}
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{
+		Config: with(func(d *fieldsDevice) {}),
+		Check:  resource.TestCheckResourceAttr(res, "connectivity.#", "2"),
+	})
+	steps = append(steps, resource.TestStep{
+		// The reachability check is refused while the device is admin up.
+		Config: with(func(d *fieldsDevice) { d.reach = "REACH_CHECK_DISABLE" }),
+		Check:  resource.TestCheckResourceAttr(res, "reachability_check", "REACH_CHECK_DISABLE"),
+	})
+	steps = append(steps, resource.TestStep{
+		Config: with(func(d *fieldsDevice) { d.reach = "REACH_CHECK_DISABLE"; d.sshPort = 2222; d.ip = "192.0.2.234" }),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "connectivity.0.port", "2222"),
+			resource.TestCheckResourceAttr(res, "connectivity.0.ip_address", "192.0.2.234"),
+		),
+	})
+	steps = append(steps, resource.TestStep{
+		// A row and a capability removed: the SNMP capability needs an SNMP row.
+		Config: with(func(d *fieldsDevice) {
+			d.reach = "REACH_CHECK_DISABLE"
+			d.sshPort = 2222
+			d.ip = "192.0.2.234"
+			d.snmp = false
+			d.caps = `"YANG_CLI"`
+		}),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "connectivity.#", "1"),
+			resource.TestCheckResourceAttr(res, "capabilities.#", "1"),
+		),
+	})
+	steps = append(steps, resource.TestStep{
+		// The row and the capability back, with routing ids (the TE router id is refused while up) and a location.
+		Config: with(func(d *fieldsDevice) {
+			d.reach = "REACH_CHECK_DISABLE"
+			d.sshPort = 2222
+			d.ip = "192.0.2.234"
+			d.extraAttr = "\tte_router_id = \"192.0.2.9\"\n\tospf_router_id = \"192.0.2.8\"\n\tlocation_city = \"Amsterdam\"\n\tlocation_latitude = 52.37\n\tlocation_longitude = 4.89\n"
+		}),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "connectivity.#", "2"),
+			resource.TestCheckResourceAttr(res, "te_router_id", "192.0.2.9"),
+			resource.TestCheckResourceAttr(res, "location_city", "Amsterdam"),
+		),
+	})
+	steps = append(steps, resource.TestStep{
+		Config: with(func(d *fieldsDevice) { d.reach = "REACH_CHECK_DISABLE"; d.sshPort = 2222; d.ip = "192.0.2.234" }),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckNoResourceAttr(res, "te_router_id"),
+			resource.TestCheckNoResourceAttr(res, "location_city"),
+		),
+	})
+	steps = append(steps, resource.TestStep{
+		// Admin down together with a port change: the device is taken down and stays down.
+		Config: with(func(d *fieldsDevice) {
+			d.admin = down
+			d.reach = "REACH_CHECK_DISABLE"
+			d.sshPort = 2223
+			d.ip = "192.0.2.234"
+		}),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "admin_state", down),
+			resource.TestCheckResourceAttr(res, "connectivity.0.port", "2223"),
+		),
+	})
+	steps = append(steps, resource.TestStep{
+		// A refused field while the device is already down is a plain change.
+		Config: with(func(d *fieldsDevice) {
+			d.admin = down
+			d.reach = "REACH_CHECK_ENABLE"
+			d.sshPort = 2223
+			d.ip = "192.0.2.234"
+		}),
+		Check: resource.TestCheckResourceAttr(res, "reachability_check", "REACH_CHECK_ENABLE"),
+	})
+	steps = append(steps, resource.TestStep{
+		Config: with(func(d *fieldsDevice) { d.admin = up; d.sshPort = 2223; d.ip = "192.0.2.234" }),
+		Check:  resource.TestCheckResourceAttr(res, "admin_state", up),
+	})
+	steps = append(steps, resource.TestStep{
+		Config: with(func(d *fieldsDevice) { d.name = "cwtest-gen-device-fields-2"; d.sshPort = 2223; d.ip = "192.0.2.234" }),
+		Check:  resource.TestCheckResourceAttr(res, "id", "cwtest-gen-device-fields-2"),
+	})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}
+
+const (
+	updateDevice = "cwtest-gen-device-update"
+	tagFirst     = "cwtest-gen-device-tag"
+	tagSecond    = "cwtest-gen-device-tag-2"
+)
+
+// Reuses the provider's client so no second session is opened.
+func testDeviceClient(t *testing.T) *cw.Client {
+	insecure, retries := true, 3
+	if v, err := strconv.ParseBool(os.Getenv("CW_INSECURE")); err == nil {
+		insecure = v
+	}
+	if v, err := strconv.Atoi(os.Getenv("CW_RETRIES")); err == nil {
+		retries = v
+	}
+	c, err := registeredClient(os.Getenv("CW_URL"), os.Getenv("CW_USERNAME"), os.Getenv("CW_PASSWORD"), insecure, retries, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func setDeviceTags(t *testing.T, names ...string) func() {
+	return func() {
+		c := testDeviceClient(t)
+		res, err := c.Post(nodesQueryPath, fmt.Sprintf(`{"filter":{"inventory_id":%q}}`, updateDevice), cw.ReadOnly)
+		if err != nil || !res.Get("data.0").Exists() {
+			t.Fatalf("reading the device: %v", err)
+		}
+		tags := []string{}
+		for _, n := range names {
+			tags = append(tags, fmt.Sprintf(`{"name":%q}`, n))
+		}
+		node, _ := sjson.SetRaw(cleanNode(res.Get("data.0").Raw), "tags", "["+strings.Join(tags, ",")+"]")
+		if _, err := c.Put(nodesPath, nodeBody(node)); err != nil {
+			t.Fatalf("changing the tags: %v", err)
+		}
+	}
+}
+
+func checkDeviceTag(t *testing.T, name string, want bool) resource.TestCheckFunc {
+	return func(*terraform.State) error {
+		res, err := testDeviceClient(t).Post(nodesQueryPath, fmt.Sprintf(`{"filter":{"inventory_id":%q}}`, updateDevice), cw.ReadOnly)
+		if err != nil {
+			return err
+		}
+		has := false
+		for _, n := range gjson.Get(res.Raw, "data.0.tag_names").Array() {
+			has = has || n.String() == name
+		}
+		if has != want {
+			return fmt.Errorf("tag %s on the device: got %v, want %v", name, has, want)
+		}
+		return nil
+	}
+}
+
+const testAccCwNetworkDevicesUpdateTagsConfig = `
+resource "crosswork_tags" "update_second" {
+  name     = "cwtest-gen-device-tag-2"
+  category = "cwtest-category"
+}
+`
+
+func testAccCwNetworkDevicesUpdateConfig(hostName, serial, tags, provider string) string {
+	config := `resource "crosswork_network_devices" "test" {` + "\n"
+	config += `	name = "cwtest-gen-device-update"` + "\n"
+	config += fmt.Sprintf(`	host_name = %q`+"\n", hostName)
+	config += fmt.Sprintf(`	serial_number = %q`+"\n", serial)
+	config += `	credential_profile = crosswork_credential_profiles.device_test.id` + "\n"
+	config += `	software_type = "IOS XR"` + "\n"
+	config += `	capabilities = ["SNMP", "YANG_CLI"]` + "\n"
+	config += `	connectivity = [` + "\n"
+	config += `	  { protocol = "ROBOT_MSVC_TRANS_SSH", ip_address = "192.0.2.232", prefix_length = 24, port = 22, timeout = 60 },` + "\n"
+	config += `	  { protocol = "ROBOT_MSVC_TRANS_SNMP", ip_address = "192.0.2.232", prefix_length = 24, port = 161, timeout = 60 },` + "\n"
+	config += `	]` + "\n"
+	if provider != "" {
+		config += fmt.Sprintf(`	provider_profile = %q`+"\n", provider)
+	}
+	if tags != "" {
+		config += `	tags = [` + tags + `]` + "\n"
+	}
+	// Crosswork can move the admin state itself (an embedded data gateway pool brings a new device up); ignoring it keeps the update on an admin up device.
+	config += "\n\tlifecycle {\n\t  ignore_changes = [admin_state]\n\t}\n"
+	config += `}` + "\n"
+	return config
+}
+
+// Fields the controller accepts while the device is admin up (one plain update) against fields it refuses (down, change,
+// up), and a tag moved between devices, with a change made outside Terraform detected as drift.
+func TestAccCwNetworkDevicesVariantsTags(t *testing.T) {
+	const res = "crosswork_network_devices.test"
+	prereq := testAccCwNetworkDevicesPrerequisitesConfig + testAccCwNetworkDevicesUpdateTagsConfig
+	first := `{ name = crosswork_tags.device_test.id }`
+	second := `{ name = crosswork_tags.update_second.id }`
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{
+		Config: prereq + testAccCwNetworkDevicesUpdateConfig("cwtest-update-a", "SN-A", first, "nso"),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "host_name", "cwtest-update-a"),
+			resource.TestCheckResourceAttr(res, "serial_number", "SN-A"),
+			resource.TestCheckResourceAttr(res, "tags.#", "1"),
+			resource.TestCheckResourceAttr(res, "provider_profile", "nso"),
+		),
+	})
+	steps = append(steps, resource.TestStep{
+		// A field the controller accepts while the device is admin up: one plain PUT.
+		Config: prereq + testAccCwNetworkDevicesUpdateConfig("cwtest-update-a", "SN-B", first, "nso"),
+		Check:  resource.TestCheckResourceAttr(res, "serial_number", "SN-B"),
+	})
+	steps = append(steps, resource.TestStep{
+		// A field the controller refuses while the device is admin up: down, change, up.
+		Config: prereq + testAccCwNetworkDevicesUpdateConfig("cwtest-update-b", "SN-B", first, "nso"),
+		Check:  resource.TestCheckResourceAttr(res, "host_name", "cwtest-update-b"),
+	})
+	steps = append(steps, resource.TestStep{
+		Config: prereq + testAccCwNetworkDevicesUpdateConfig("cwtest-update-b", "SN-B", second, "nso"),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "tags.#", "1"),
+			resource.TestCheckResourceAttrPair(res, "tags.0.name", "crosswork_tags.update_second", "id"),
+		),
+	})
+	steps = append(steps, resource.TestStep{
+		PreConfig:          setDeviceTags(t, tagSecond, tagFirst),
+		Config:             prereq + testAccCwNetworkDevicesUpdateConfig("cwtest-update-b", "SN-B", second, "nso"),
+		PlanOnly:           true,
+		ExpectNonEmptyPlan: true,
+	})
+	steps = append(steps, resource.TestStep{
+		Config: prereq + testAccCwNetworkDevicesUpdateConfig("cwtest-update-b", "SN-B", second, "nso"),
+		Check:  resource.ComposeTestCheckFunc(checkDeviceTag(t, tagSecond, true), checkDeviceTag(t, tagFirst, false)),
+	})
+	steps = append(steps, resource.TestStep{
+		PreConfig:          setDeviceTags(t),
+		Config:             prereq + testAccCwNetworkDevicesUpdateConfig("cwtest-update-b", "SN-B", second, "nso"),
+		PlanOnly:           true,
+		ExpectNonEmptyPlan: true,
+	})
+	steps = append(steps, resource.TestStep{
+		Config: prereq + testAccCwNetworkDevicesUpdateConfig("cwtest-update-b", "SN-B", second, "nso"),
+		Check:  checkDeviceTag(t, tagSecond, true),
+	})
+	steps = append(steps, resource.TestStep{
+		Config: prereq + testAccCwNetworkDevicesUpdateConfig("cwtest-update-c", "SN-C", "", ""),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "host_name", "cwtest-update-c"),
+			resource.TestCheckResourceAttr(res, "serial_number", "SN-C"),
+			resource.TestCheckResourceAttr(res, "tags.#", "0"),
+			resource.TestCheckNoResourceAttr(res, "provider_profile"),
+		),
+	})
+	steps = append(steps, resource.TestStep{
+		// With tags unset, a tag added on the controller is not a difference ...
+		PreConfig: setDeviceTags(t, tagFirst),
+		Config:    prereq + testAccCwNetworkDevicesUpdateConfig("cwtest-update-c", "SN-C", "", ""),
+		PlanOnly:  true,
+	})
+	steps = append(steps, resource.TestStep{
+		// ... and an update of another field keeps it.
+		Config: prereq + testAccCwNetworkDevicesUpdateConfig("cwtest-update-c", "SN-D", "", ""),
+		Check:  resource.ComposeTestCheckFunc(resource.TestCheckResourceAttr(res, "serial_number", "SN-D"), checkDeviceTag(t, tagFirst, true)),
+	})
+	steps = append(steps, resource.TestStep{
+		// Remove the added tag so the destroy can delete the test's tags.
+		PreConfig: setDeviceTags(t),
+		Config:    prereq + testAccCwNetworkDevicesUpdateConfig("cwtest-update-c", "SN-D", "", ""),
+		PlanOnly:  true,
+	})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}

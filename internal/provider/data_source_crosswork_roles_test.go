@@ -24,21 +24,38 @@ import (
 )
 
 func TestAccDataSourceCwRoles(t *testing.T) {
+	var checks []resource.TestCheckFunc
+	checks = append(checks, resource.TestCheckResourceAttr("data.crosswork_roles.test", "name", "cwtest-role"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.crosswork_roles.test", "api_permissions.cw-fault-events-api", "RW"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.crosswork_roles.test", "api_permissions.inventory_cwinventory", "R"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.crosswork_roles.test", "task_permissions.#", "3"))
+
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		Steps: []resource.TestStep{{
-			Config: testAccCwRoleConfig(false) + `
-data "crosswork_roles" "test" {
-	id = crosswork_roles.test.id
-}
-`,
-			Check: resource.ComposeTestCheckFunc(
-				resource.TestCheckResourceAttr("data.crosswork_roles.test", "name", "cwtest-role"),
-				resource.TestCheckResourceAttr("data.crosswork_roles.test", "api_permissions.cw-fault-events-api", "RW"),
-				resource.TestCheckResourceAttr("data.crosswork_roles.test", "api_permissions.inventory_cwinventory", "R"),
-				resource.TestCheckResourceAttr("data.crosswork_roles.test", "task_permissions.#", "3"),
-			),
-		}},
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataSourceCwRolesConfig(),
+				Check:  resource.ComposeTestCheckFunc(checks...),
+			},
+		},
 	})
+}
+
+func testAccDataSourceCwRolesConfig() string {
+	return `
+resource "crosswork_roles" "test" {
+  name = "cwtest-role"
+  api_permissions = {
+    "cw-fault-events-api"   = "RW"
+    "nso-fp-dep-mngr"       = "RWD"
+    "inventory_cwinventory" = "R"
+  }
+  task_permissions = ["id_export_audit_logs_access", "id_view_audit_logs_access", "id_nso_fp_deployment_management"]
+}
+
+data "crosswork_roles" "test" {
+  id = crosswork_roles.test.id
+}
+`
 }

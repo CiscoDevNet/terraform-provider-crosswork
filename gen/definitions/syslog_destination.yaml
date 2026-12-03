@@ -4,7 +4,7 @@
 #   data source: read
 #   model: readGet, updateFromBody
 #   helpers: notification_destination_logic.go
-#   tests: syslog_destination_test.go (offline tests of the read)
+#   tests: resource_crosswork_syslog_destination_test.go (below the generated test: the address)
 #   why: the controller lists all syslog receivers in one call, and it resolves a host name once, when the receiver is created, and stores only the IP, so the address is never read back from it
 name: Syslog Destination
 rest_endpoint: /crosswork/alarm/v1/destination/syslog

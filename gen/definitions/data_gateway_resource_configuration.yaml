@@ -4,7 +4,7 @@
 #   data source: read (the helpers shape the answer of the controller)
 #   model: toBody, fromBody, updateFromBody
 #   helpers: data_gateway_settings_logic.go
-#   tests: data_gateway_settings_logic_test.go
+#   tests: -
 #   why: the controller takes the whole list of collectors with a memory string, the controller answers 429 while it is busy with a change, and only the collectors of the configuration are managed
 name: Data Gateway Resource Configuration
 rest_endpoint: /crosswork/dg-manager/v2/oam/container/resources

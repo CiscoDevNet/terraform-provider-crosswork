@@ -4,7 +4,7 @@
 #   data source: read
 #   model: readGet
 #   helpers: notification_destination_logic.go
-#   tests: trap_destination_test.go (offline tests of the read, acceptance tests of v3, a host name and the rotation of a secret)
+#   tests: resource_crosswork_trap_destination_test.go (below the generated test: v3, a host name and the rotation of a secret)
 #   why: the controller lists all trap receivers in one call, and a receiver whose address is a host name reads back without a server address (the host is its name).
 #   The update (PUT /alarm/v1/destination/trap) of the controller does not work: it answers HTTP 200 with an SQL exception in the body ("could not execute batch; SQL [insert into NotificationReceiver ...")
 name: Trap Destination

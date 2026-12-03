@@ -120,3 +120,90 @@ func testAccCwDataGatewayDestinationsConfig_all() string {
 }
 
 // End of section. //template:end testAccConfigAll
+
+// Written by hand: acceptance tests that the generated test cannot express. The generator keeps everything below the last template section.
+
+// Covers the variants the generated acceptance test leaves out: a host name with a domain, secure communication with server
+// authentication, the data source `application` without an encoding, and a gRPC destination.
+
+const dataGatewayDestinationsVariantsConfig = `
+resource "crosswork_data_gateway_destinations" "kafka_name" {
+  name               = "cwtest-gen-destination-kafka-name"
+  data_source        = "data-gateway"
+  server_type        = "kafka"
+  encoding           = "json"
+  compression_method = "zstd"
+  max_message_size   = 50000000
+  buffer_memory      = 104857600
+  batch_size         = 524288
+  linger_time        = 1000
+  request_timeout    = 45
+  collectors = [
+    { name = "GNMI", linger_time = 3000 },
+    { name = "SYSLOG", request_timeout = 40 },
+  ]
+  connections = [
+    { host_name = "kafka1", domain_name = "example.com", port = 9093 },
+  ]
+  secure    = true
+  auth_type = "server"
+}
+
+resource "crosswork_data_gateway_destinations" "kafka_app" {
+  name               = "cwtest-gen-destination-kafka-app"
+  data_source        = "application"
+  server_type        = "kafka"
+  compression_method = "none"
+  max_message_size   = 100000000
+  buffer_memory      = 52428800
+  batch_size         = 1048576
+  linger_time        = 2000
+  request_timeout    = 30
+  connections = [
+    { address = "10.14.0.151", prefix_length = 24, port = 9192 },
+    { address = "10.14.0.152", prefix_length = 24, port = 9193 },
+  ]
+}
+
+resource "crosswork_data_gateway_destinations" "grpc_app" {
+  name               = "cwtest-gen-destination-grpc-app"
+  data_source        = "application"
+  server_type        = "grpc"
+  compression_method = "deflate"
+  dispatch_type      = "unary"
+  connections = [
+    { address = "10.14.0.153", prefix_length = 24, port = 50053 },
+  ]
+}
+`
+
+// The server types and shapes the main test leaves out: Kafka by host name, a Kafka and a gRPC application destination, with
+// the attributes each type sets or leaves unset.
+func TestAccCwDataGatewayDestinationsVariantsServerTypes(t *testing.T) {
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{
+		Config: dataGatewayDestinationsVariantsConfig,
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr("crosswork_data_gateway_destinations.kafka_name", "connections.0.host_name", "kafka1"),
+			resource.TestCheckResourceAttr("crosswork_data_gateway_destinations.kafka_name", "connections.0.domain_name", "example.com"),
+			resource.TestCheckResourceAttr("crosswork_data_gateway_destinations.kafka_name", "collectors.1.name", "SYSLOG"),
+			resource.TestCheckResourceAttr("crosswork_data_gateway_destinations.kafka_name", "auth_type", "server"),
+			resource.TestCheckResourceAttr("crosswork_data_gateway_destinations.kafka_app", "data_source", "application"),
+			resource.TestCheckNoResourceAttr("crosswork_data_gateway_destinations.kafka_app", "encoding"),
+			resource.TestCheckResourceAttr("crosswork_data_gateway_destinations.kafka_app", "connections.#", "2"),
+			resource.TestCheckResourceAttr("crosswork_data_gateway_destinations.grpc_app", "dispatch_type", "unary"),
+			resource.TestCheckResourceAttr("crosswork_data_gateway_destinations.grpc_app", "compression_method", "deflate"),
+		),
+	})
+	steps = append(steps, resource.TestStep{
+		ResourceName:      "crosswork_data_gateway_destinations.kafka_name",
+		ImportState:       true,
+		ImportStateVerify: true,
+	})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}

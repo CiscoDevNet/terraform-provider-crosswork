@@ -4,7 +4,7 @@
 #   data source: - (no_data_source)
 #   model: -
 #   helpers: assign_ports_to_port_group_logic.go
-#   tests: assign_ports_to_port_group_members_test.go
+#   tests: resource_crosswork_assign_ports_to_port_group_test.go (below the generated test: the members)
 #   why: ports are chosen from those Crosswork has collected, added by port id and removed as full objects
 name: Assign Ports To Port Group
 rest_endpoint: /crosswork/grouping/v1/grouping/port

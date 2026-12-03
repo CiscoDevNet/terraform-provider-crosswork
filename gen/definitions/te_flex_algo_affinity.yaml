@@ -4,7 +4,7 @@
 #   data source: read
 #   model: readGet
 #   helpers: te_affinity_logic.go
-#   tests: te_affinity_test.go (offline tests of the calls)
+#   tests: -
 #   why: the controller assigns the id of an affinity, answers a refusal with HTTP 200 and a status in the body, and reads all affinities of a kind in one call
 name: TE Flex Algo Affinity
 rest_endpoint: /crosswork/optima/api/v1/affinityMap

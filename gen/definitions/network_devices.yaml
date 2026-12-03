@@ -4,7 +4,7 @@
 #   data source: read
 #   model: -
 #   helpers: network_devices_logic.go
-#   tests: network_devices_update_test.go, network_devices_fields_test.go
+#   tests: resource_crosswork_network_devices_test.go (below the generated test: the fields and the update)
 #   why: an update reads the node, writes the plan over it and sends it back, with the admin-down retry, the user tags and the provider link
 name: Network Devices
 rest_endpoint: /crosswork/inventory/v1/nodes

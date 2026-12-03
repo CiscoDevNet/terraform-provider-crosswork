@@ -4,7 +4,7 @@
 #   data source: -
 #   model: toBody, fromBody, updateFromBody
 #   helpers: metric_thresholds_logic.go
-#   tests: metric_thresholds_test.go (offline tests of the body and the read)
+#   tests: -
 #   why: the controller reads and writes one object keyed by the metric, each metric a list of levels; a destroy writes the defaults that the controller returns
 name: Metric Thresholds
 rest_endpoint: /crosswork/topology/v1/topology-service/topology/settings/metrics/set

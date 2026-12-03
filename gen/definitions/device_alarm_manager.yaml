@@ -4,7 +4,7 @@
 #   data source: -
 #   model: toBody, fromBody, updateFromBody
 #   helpers: device_alarm_manager_logic.go
-#   tests: device_alarm_manager_test.go (offline tests of the body, the read and the order of the calls)
+#   tests: -
 #   why: the controller keeps one flat object with a key `alarmManager/<device model>` for each of its device models, silently ignores a key it does not know (and a key without the prefix), and merges what a write sends, so a write checks the names against a read first, adds the prefix, sets a name that left the model to false and a destroy sets every model to false
 name: Device Alarm Manager
 rest_endpoint: /crosswork/alarm/v1/manager/settings

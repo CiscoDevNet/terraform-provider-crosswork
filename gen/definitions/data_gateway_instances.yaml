@@ -4,7 +4,7 @@
 #   data source: whole file
 #   model: -
 #   helpers: data_gateway_instances_logic.go
-#   tests: data_source_crosswork_data_gateway_instances_test.go, data_source_crosswork_data_gateway_instances_unit_test.go
+#   tests: data_source_crosswork_data_gateway_instances_test.go
 #   why: the controller needs the ids of the instances of a pool and the instances are enrolled outside Terraform, so the names are looked up
 name: Data Gateway Instances
 rest_endpoint: /crosswork/dg-manager/v1/dg/query

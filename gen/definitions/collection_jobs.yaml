@@ -4,7 +4,7 @@
 #   data source: whole file
 #   model: whole file
 #   helpers: collection_jobs_logic.go
-#   tests: collection_jobs_stub_test.go, resource_crosswork_collection_jobs_unit_test.go, data_source_crosswork_collection_jobs_unit_test.go, resource_crosswork_collection_jobs_test.go
+#   tests: resource_crosswork_collection_jobs_test.go, data_source_crosswork_collection_jobs_test.go
 #   not modelled: the data source adds the computed `status`, `phase` and `life_cycle_state`, which change while the job runs and so are not in the resource
 #   why: the job is sent as one body of paired input and output sensor lists, with the device names, the destination name and the cadence in seconds turned into ids and milliseconds; a create and an update are the same PUT; a missing job is an error in HTTP 200 and a deleted job can stay listed after the delete
 name: Collection Jobs

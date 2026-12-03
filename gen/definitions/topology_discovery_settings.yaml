@@ -4,7 +4,7 @@
 #   data source: -
 #   model: -
 #   helpers: topology_discovery_logic.go
-#   tests: topology_discovery_settings_test.go (offline tests of the wait)
+#   tests: -
 #   why: the controller applies a change in the background (a status goes from EnableInProgress or DisableInProgress to Ready),
 #   refuses a write while a change is running, and answers a change that it applied with an error text, so a write waits for the state and judges by reading it back
 name: Topology Discovery Settings

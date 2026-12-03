@@ -4,7 +4,7 @@
 #   data source: whole file
 #   model: whole file
 #   helpers: golden_config_logic.go
-#   tests: resource_crosswork_golden_config_jobs_unit_test.go, golden_config_stub_test.go, golden_config_logic_test.go
+#   tests: resource_crosswork_golden_config_jobs_test.go, data_source_crosswork_golden_config_jobs_test.go
 #   not modelled: the data source's own attributes (`device`, `template_id` and a `devices` list of `device_name`, `device_uuid`, `application_name`, `conformant`), because the resource has `devices` as a map under the same name
 #   why: one resource applies a template to many devices through several jobs, waits for each job and reads the result of each device, and removes the applications of the devices it leaves
 name: Golden Config Jobs
@@ -13,6 +13,8 @@ res_description: This resource applies a Golden Configuration template to device
 ds_description: This data source can read the devices a Golden Configuration template is applied to, with their conformance.
 no_resource: true
 no_data_source: true
+# The read keeps only the devices already in the state and takes their values from it, so an import cannot restore them.
+no_import: true
 doc_category: Golden Configuration
 attributes:
   - model_name: template_name

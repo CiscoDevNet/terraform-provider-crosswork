@@ -4,7 +4,7 @@
 #   data source: read
 #   model: toBody, fromBody, updateFromBody
 #   helpers: device_notification_policies_logic.go
-#   tests: device_notification_policies_logic_test.go (offline builder and parser) plus the acceptance tests
+#   tests: the acceptance tests
 #   why: Device policies are written as a Lisp criteria and one rule per receiver on the alarm-forwarding API. The provider builds
 #   the Lisp from `filters` and `device_group` and parses it back on read.
 name: Device Notification Policies

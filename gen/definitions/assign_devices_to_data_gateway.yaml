@@ -4,7 +4,7 @@
 #   data source: - (no_data_source)
 #   model: -
 #   helpers: assign_devices_to_data_gateway_logic.go
-#   tests: assign_devices_to_data_gateway_logic_test.go, assign_devices_to_data_gateway_members_test.go
+#   tests: resource_crosswork_assign_devices_to_data_gateway_test.go (below the generated test: the members)
 #   why: a device joins a data gateway by an ADD, leaves by a REMOVE and moves by an UPDATE, none of them is repeatable, and the members are read from the list of devices
 name: Assign Devices To Data Gateway
 rest_endpoint: /crosswork/inventory/v1/dg/devicemapping

@@ -33,8 +33,8 @@ import (
 
 const deviceAlarmManagerPath = "/crosswork/alarm/v1/manager/settings"
 
-// The device alarm manager is one flat object with a key "alarmManager/<device model>" for each device model of the controller. As
-// probed: a write merges the keys it sends, a key that the controller does not know (a misspelled model, a model without the
+// The device alarm manager is one flat object with a key "alarmManager/<device model>" for each device model of the controller. A
+// write merges the keys it sends, a key that the controller does not know (a misspelled model, a model without the
 // prefix, another case) answers 200 and is ignored, a value that is not a bool is ignored, and the answer of a write holds only the
 // keys that were sent, with the value the controller holds now. So a write reads the models first, refuses a name that is not one,
 // and compares the answer with what it sent.

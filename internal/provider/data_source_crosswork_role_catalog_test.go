@@ -26,22 +26,29 @@ import (
 // The catalog depends on what is installed on the cluster, so the test checks only entries that every
 // cluster has.
 func TestAccDataSourceCwRoleCatalog(t *testing.T) {
+	var checks []resource.TestCheckFunc
+	checks = append(checks, resource.TestCheckTypeSetElemNestedAttrs("data.crosswork_role_catalog.test", "apis.*", map[string]string{
+		"id": "cw-fault-events-api", "category": "Alarms and Events",
+	}))
+	checks = append(checks, resource.TestCheckTypeSetElemNestedAttrs("data.crosswork_role_catalog.test", "tasks.*", map[string]string{
+		"id": "id_view_audit_logs_access", "category": "Audit Logs",
+	}))
+	checks = append(checks, resource.TestCheckTypeSetElemNestedAttrs("data.crosswork_role_catalog.test", "task_api_permissions.*", map[string]string{
+		"task_id": "id_view_audit_logs_access", "api_id": "cw-fault-events-api", "access": "R",
+	}))
+
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		Steps: []resource.TestStep{{
-			Config: `data "crosswork_role_catalog" "test" {}`,
-			Check: resource.ComposeTestCheckFunc(
-				resource.TestCheckTypeSetElemNestedAttrs("data.crosswork_role_catalog.test", "apis.*", map[string]string{
-					"id": "cw-fault-events-api", "category": "Alarms and Events",
-				}),
-				resource.TestCheckTypeSetElemNestedAttrs("data.crosswork_role_catalog.test", "tasks.*", map[string]string{
-					"id": "id_view_audit_logs_access", "category": "Audit Logs",
-				}),
-				resource.TestCheckTypeSetElemNestedAttrs("data.crosswork_role_catalog.test", "task_api_permissions.*", map[string]string{
-					"task_id": "id_view_audit_logs_access", "api_id": "cw-fault-events-api", "access": "R",
-				}),
-			),
-		}},
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataSourceCwRoleCatalogConfig(),
+				Check:  resource.ComposeTestCheckFunc(checks...),
+			},
+		},
 	})
+}
+
+func testAccDataSourceCwRoleCatalogConfig() string {
+	return `data "crosswork_role_catalog" "test" {}`
 }

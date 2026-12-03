@@ -4,7 +4,7 @@
 #   data source: whole file
 #   model: whole file
 #   helpers: golden_config_logic.go
-#   tests: resource_crosswork_golden_config_global_variables_unit_test.go, golden_config_stub_test.go
+#   tests: resource_crosswork_golden_config_global_variables_test.go, data_source_crosswork_golden_config_global_variables_test.go
 #   why: the id is a string that differs from the name, the update is a PATCH by name that takes a list, a create or delete answers HTTP 207 with one entry per variable, and a JSON value is compared as JSON
 name: Golden Config Global Variables
 rest_endpoint: /crosswork/cwms/gc/v1/gvars

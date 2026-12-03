@@ -85,3 +85,27 @@ func testAccCwSyslogDestinationConfig_all() string {
 }
 
 // End of section. //template:end testAccConfigAll
+
+// Written by hand: acceptance tests that the generated test cannot express. The generator keeps everything below the last template section.
+
+// The address of an existing receiver is changed and read back. The main test creates the receiver once and imports it, so
+// it never changes an attribute. The addresses are from the documentation range 192.0.2.0/24 (RFC 5737), so no DNS or
+// reachable receiver is needed.
+func TestAccCwSyslogDestinationVariantsAddressChange(t *testing.T) {
+	if os.Getenv("SETTINGS") == "" {
+		t.Skip("skipping test, set environment variable SETTINGS")
+	}
+	first, second := "192.0.2.1", "192.0.2.2"
+	config := func(host string) string {
+		return `resource "crosswork_syslog_destination" "test" {` + "\n" + `	name = "cwtest-syslog-host"` + "\n" + `	address = "` + host + `"` + "\n" + `}` + "\n"
+	}
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{Config: config(first), Check: resource.TestCheckResourceAttr("crosswork_syslog_destination.test", "address", first)})
+	steps = append(steps, resource.TestStep{Config: config(second), Check: resource.TestCheckResourceAttr("crosswork_syslog_destination.test", "address", second)})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}

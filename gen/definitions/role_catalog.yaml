@@ -4,7 +4,7 @@
 #   data source: whole file
 #   model: -
 #   helpers: -
-#   tests: data_source_crosswork_role_catalog_test.go, data_source_crosswork_role_catalog_unit_test.go
+#   tests: data_source_crosswork_role_catalog_test.go
 #   why: it reads three services and returns them as nested sets
 name: Role Catalog
 rest_endpoint: /crosswork/aaa/v1/api

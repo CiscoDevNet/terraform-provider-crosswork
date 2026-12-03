@@ -4,7 +4,7 @@
 #   data source: read
 #   model: readGet, toBody, fromBody, updateFromBody
 #   helpers: settings_logic.go
-#   tests: data_retention_network_performance_test.go (offline tests of the bodies and the read)
+#   tests: -
 #   why: the setting is two calls (the collection settings and the retention periods), the settings are strings "0" and "1", Link PM also sets the interface flag, and a destroy writes the defaults of both calls
 name: Data Retention Network Performance
 rest_endpoint: /crosswork/optima-analytics/api/v1/config/settings

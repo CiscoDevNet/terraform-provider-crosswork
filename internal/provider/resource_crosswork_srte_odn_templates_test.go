@@ -19,6 +19,7 @@ package provider
 
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
+	"fmt"
 	"os"
 	"testing"
 
@@ -116,3 +117,37 @@ func testAccCwSRTEODNTemplatesConfig_all() string {
 }
 
 // End of section. //template:end testAccConfigAll
+
+// Written by hand: acceptance tests that the generated test cannot express. The generator keeps everything below the last template section.
+
+// Steps a definition cannot express: dropping the head end, adding it back, and a change of the name, which replaces the
+// template (the old one is deleted and the new one created in the same apply, which NSO refuses ("Service still in zombie
+// state") unless the delete waited for the plan to go). The head end is build-router-1, always onboarded and synced with NSO;
+// the test leaves it as it was.
+
+const odnRes = "crosswork_srte_odn_templates.test"
+
+// A head end is dropped and added back: the device is cleaned in the background and the update waits for it. The main test
+// never removes a head end.
+func TestAccCwSRTEODNTemplatesVariantsHeadEnd(t *testing.T) {
+	const device = "build-router-1"
+	config := func(name string, color int, headEnd bool) string {
+		he := ""
+		if headEnd {
+			he = fmt.Sprintf("  head_end = [{ name = %q }]\n", device)
+		}
+		return fmt.Sprintf("resource \"crosswork_srte_odn_templates\" \"test\" {\n  name  = %q\n  color = %d\n%s  dynamic_pce = true\n  dynamic_metric_type = \"igp\"\n}\n", name, color, he)
+	}
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{Config: config("cwtest-odn-a", 4701, true), Check: resource.TestCheckResourceAttr(odnRes, "head_end.#", "1")})
+	// the head end is dropped: the device is cleaned in the background and the update waits for it
+	steps = append(steps, resource.TestStep{Config: config("cwtest-odn-a", 4702, false), Check: resource.TestCheckResourceAttr(odnRes, "color", "4702")})
+	steps = append(steps, resource.TestStep{Config: config("cwtest-odn-a", 4703, true), Check: resource.TestCheckResourceAttr(odnRes, "head_end.#", "1")})
+	steps = append(steps, resource.TestStep{Config: config("cwtest-odn-b", 4703, true), Check: resource.TestCheckResourceAttr(odnRes, "name", "cwtest-odn-b")})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}

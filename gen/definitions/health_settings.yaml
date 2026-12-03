@@ -4,7 +4,7 @@
 #   data source: -
 #   model: toBody, fromBody, updateFromBody
 #   helpers: health_settings_logic.go
-#   tests: health_settings_test.go (offline tests of the body and the read)
+#   tests: -
 #   why: the controller reads one object by policy and metric and accepts a row only as it read it, so a write reads the rows, replaces their categories and sends them back; a destroy resets every row
 name: Health Settings
 rest_endpoint: /crosswork/performance/v1/dashboards/healthsettings

@@ -77,3 +77,34 @@ func testAccCwSRTESIDListsConfig_all() string {
 }
 
 // End of section. //template:end testAccConfigAll
+
+// Written by hand: acceptance tests that the generated test cannot express. The generator keeps everything below the last template section.
+
+// The entries change in place (a label, an added entry, an IPv4 entry, a removed entry) and a new name replaces the list, which
+// NSO accepts at once because a SID list has no plan and no zombie state. A SID list is only NSO configuration until a policy
+// uses it, so no device is involved.
+
+// A SID changes, is added and is replaced by an address in place, and a new name replaces the list. The main test sets the
+// list once.
+func TestAccCwSRTESIDListsLifecycle(t *testing.T) {
+	const res = "crosswork_srte_sid_lists.test"
+	config := func(name, sids string) string {
+		return `resource "crosswork_srte_sid_lists" "test" {
+  name = "` + name + `"
+  sids = [` + sids + `]
+}
+`
+	}
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{Config: config("cwtest-sid-life", `{ index = 1, label = 16001 }, { index = 2, label = 16002 }`), Check: resource.TestCheckResourceAttr(res, "sids.#", "2")})
+	steps = append(steps, resource.TestStep{Config: config("cwtest-sid-life", `{ index = 1, label = 16001 }, { index = 2, label = 16009 }`), Check: resource.TestCheckResourceAttr(res, "sids.1.label", "16009")})
+	steps = append(steps, resource.TestStep{Config: config("cwtest-sid-life", `{ index = 1, label = 16001 }, { index = 2, label = 16009 }, { index = 3, address = "192.0.2.10" }`), Check: resource.TestCheckResourceAttr(res, "sids.2.address", "192.0.2.10")})
+	steps = append(steps, resource.TestStep{Config: config("cwtest-sid-life", `{ index = 1, label = 16001 }, { index = 2, address = "192.0.2.10" }`), Check: resource.TestCheckResourceAttr(res, "sids.#", "2")})
+	steps = append(steps, resource.TestStep{Config: config("cwtest-sid-life-b", `{ index = 1, label = 16001 }, { index = 2, address = "192.0.2.10" }`), Check: resource.TestCheckResourceAttr(res, "name", "cwtest-sid-life-b")})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}

@@ -17,8 +17,6 @@
 
 package provider
 
-// Needs a Crosswork with no pool, a free instance (the `CLUSTER` tag) and a virtual IP of its subnet.
-
 import (
 	"os"
 	"testing"
@@ -26,7 +24,33 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-const dataGatewayPoolsLookupConfig = `
+// Needs a Crosswork with no pool, a free instance (the `CLUSTER` tag) and a virtual IP of its subnet.
+func TestAccDataSourceCwDataGatewayPools(t *testing.T) {
+	if os.Getenv("CLUSTER") == "" {
+		t.Skip("skipping test, set environment variable CLUSTER")
+	}
+	var checks []resource.TestCheckFunc
+	checks = append(checks, resource.TestCheckResourceAttrPair("data.crosswork_data_gateway_pools.by_name", "id", "crosswork_data_gateway_pools.lookup", "id"))
+	checks = append(checks, resource.TestCheckResourceAttrPair("data.crosswork_data_gateway_pools.by_id", "name", "crosswork_data_gateway_pools.lookup", "name"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.crosswork_data_gateway_pools.by_name", "virtual_ips.0", "172.16.34.198"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.crosswork_data_gateway_pools.by_name", "spares", "0"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.crosswork_data_gateway_pools.by_name", "data_gateway_ids.#", "1"))
+	checks = append(checks, resource.TestCheckResourceAttrPair("data.crosswork_data_gateway_pools.by_name", "data_gateway_ids.0", "crosswork_data_gateway_pools.lookup", "data_gateway_ids.0"))
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataSourceCwDataGatewayPoolsConfig(),
+				Check:  resource.ComposeTestCheckFunc(checks...),
+			},
+		},
+	})
+}
+
+func testAccDataSourceCwDataGatewayPoolsConfig() string {
+	return `
 data "crosswork_data_gateway_instances" "lookup" {}
 
 resource "crosswork_data_gateway_pools" "lookup" {
@@ -44,24 +68,4 @@ data "crosswork_data_gateway_pools" "by_id" {
   id = crosswork_data_gateway_pools.lookup.id
 }
 `
-
-func TestAccDataSourceCwDataGatewayPools(t *testing.T) {
-	if os.Getenv("CLUSTER") == "" {
-		t.Skip("skipping test, set environment variable CLUSTER")
-	}
-	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t) },
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		Steps: []resource.TestStep{{
-			Config: dataGatewayPoolsLookupConfig,
-			Check: resource.ComposeTestCheckFunc(
-				resource.TestCheckResourceAttrPair("data.crosswork_data_gateway_pools.by_name", "id", "crosswork_data_gateway_pools.lookup", "id"),
-				resource.TestCheckResourceAttrPair("data.crosswork_data_gateway_pools.by_id", "name", "crosswork_data_gateway_pools.lookup", "name"),
-				resource.TestCheckResourceAttr("data.crosswork_data_gateway_pools.by_name", "virtual_ips.0", "172.16.34.198"),
-				resource.TestCheckResourceAttr("data.crosswork_data_gateway_pools.by_name", "spares", "0"),
-				resource.TestCheckResourceAttr("data.crosswork_data_gateway_pools.by_name", "data_gateway_ids.#", "1"),
-				resource.TestCheckResourceAttrPair("data.crosswork_data_gateway_pools.by_name", "data_gateway_ids.0", "crosswork_data_gateway_pools.lookup", "data_gateway_ids.0"),
-			),
-		}},
-	})
 }

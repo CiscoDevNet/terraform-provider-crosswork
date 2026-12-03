@@ -19,10 +19,15 @@ package provider
 
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
+	"fmt"
 	"os"
+	"strconv"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	cw "github.com/netascode/go-crosswork"
 )
 
 // End of section. //template:end imports
@@ -80,3 +85,108 @@ func testAccCwResourcePoolsConfig_all() string {
 }
 
 // End of section. //template:end testAccConfigAll
+
+// Written by hand: acceptance tests that the generated test cannot express. The generator keeps everything below the last template section.
+
+// A pool that services use holds allocations, and an update of the range must not delete them. A PUT of the whole pool does
+// delete them; the update of the resource is a PUT of the range only.
+
+const poolsAllocID = "cwtest-alloc-1"
+
+func poolsClientPath(name string) string {
+	return ResourcePools{Name: types.StringValue(name)}.getPath()
+}
+
+func poolsTestClient(t *testing.T) *cw.Client {
+	t.Helper()
+	insecure, _ := strconv.ParseBool(os.Getenv("CW_INSECURE"))
+	c, err := registeredClient(os.Getenv("CW_URL"), os.Getenv("CW_USERNAME"), os.Getenv("CW_PASSWORD"), insecure, 3, "test")
+	if err != nil {
+		t.Fatalf("login: %s", err)
+	}
+	return c
+}
+
+func poolsConfig(name string, start, end int) string {
+	return fmt.Sprintf("resource \"crosswork_resource_pools\" \"test\" {\n  name        = %q\n  range_start = %d\n  range_end   = %d\n}\n", name, start, end)
+}
+
+func poolsCreate(t *testing.T, name string, start, end int) func() {
+	return func() {
+		c := poolsTestClient(t)
+		body := fmt.Sprintf(`{"id-allocator:id-pool":[{"name":%q,"range":{"start":%d,"end":%d}}]}`, name, start, end)
+		if res, err := c.Post("/crosswork/proxy/nso/restconf/data/resource-allocator:resource-pools", body); err != nil {
+			t.Fatalf("pool: %s %s", err, res.String())
+		}
+		poolsAllocate(t, name)()
+	}
+}
+
+func poolsAllocate(t *testing.T, name string) func() {
+	return func() {
+		body := fmt.Sprintf(`{"id-allocator:allocation":[{"id":%q,"username":"cwtest","request":{"sync":false}}]}`, poolsAllocID)
+		if res, err := poolsTestClient(t).Post(poolsClientPath(name), body); err != nil {
+			t.Fatalf("allocation: %s %s", err, res.String())
+		}
+	}
+}
+
+func poolsHolds(t *testing.T, name string, end int) resource.TestCheckFunc {
+	return func(*terraform.State) error {
+		res, err := poolsTestClient(t).Get(poolsClientPath(name))
+		if err != nil {
+			return err
+		}
+		if got := res.Get("id-allocator:id-pool.0.allocation.#").Int(); got != 1 {
+			return fmt.Errorf("the pool holds %d allocations, want 1: %s", got, res.String())
+		}
+		if got := res.Get("id-allocator:id-pool.0.allocation.0.response.id").Int(); got < 1 {
+			return fmt.Errorf("the allocation has no id: %s", res.String())
+		}
+		if got := res.Get("id-allocator:id-pool.0.range.end").Int(); got != int64(end) {
+			return fmt.Errorf("range end is %d, want %d", got, end)
+		}
+		return nil
+	}
+}
+
+// A pool range is widened and narrowed while an allocation is live, which must stay; a new name deletes the pool with its
+// allocation and creates another. The main test has no allocation to keep.
+func TestAccCwResourcePoolsVariantsKeepAllocations(t *testing.T) {
+	const res = "crosswork_resource_pools.test"
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{Config: poolsConfig("cwtest-pool-live", 1, 100), Check: resource.TestCheckResourceAttr(res, "range_end", "100")})
+	steps = append(steps, resource.TestStep{PreConfig: poolsAllocate(t, "cwtest-pool-live"), Config: poolsConfig("cwtest-pool-live", 1, 200), Check: resource.ComposeTestCheckFunc(
+		resource.TestCheckResourceAttr(res, "range_end", "200"), poolsHolds(t, "cwtest-pool-live", 200))})
+	steps = append(steps, resource.TestStep{Config: poolsConfig("cwtest-pool-live", 5, 300), Check: resource.ComposeTestCheckFunc(
+		resource.TestCheckResourceAttr(res, "range_start", "5"), poolsHolds(t, "cwtest-pool-live", 300))})
+	// a new name: the old pool (and its allocation) is deleted and a new one created
+	steps = append(steps, resource.TestStep{Config: poolsConfig("cwtest-pool-live2", 5, 300), Check: resource.TestCheckResourceAttr(res, "name", "cwtest-pool-live2")})
+	steps = append(steps, resource.TestStep{ResourceName: res, ImportState: true, ImportStateId: "cwtest-pool-live2", ImportStateVerify: true})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}
+
+// A pool that exists before Terraform (made by the install or by an administrator, and in use by a service) is taken over
+// when the provider setting allow_existing_on_create is on: its range becomes the configured one and its allocations stay.
+// The main test creates a pool that does not exist yet, so it cannot show the takeover of one that does.
+func TestAccCwResourcePoolsVariantsAdoptExisting(t *testing.T) {
+	t.Setenv("CW_ALLOW_EXISTING_ON_CREATE", "true")
+	const res = "crosswork_resource_pools.test"
+	var checks []resource.TestCheckFunc
+	checks = append(checks, resource.TestCheckResourceAttr(res, "range_end", "100"))
+	checks = append(checks, poolsHolds(t, "cwtest-pool-adopt", 100))
+
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{PreConfig: poolsCreate(t, "cwtest-pool-adopt", 1, 50), Config: poolsConfig("cwtest-pool-adopt", 1, 100), Check: resource.ComposeTestCheckFunc(checks...)})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}

@@ -4,7 +4,7 @@
 #   data source: whole file
 #   model: whole file
 #   helpers: -
-#   tests: resource_crosswork_roles_test.go, data_source_crosswork_roles_test.go, resource_crosswork_roles_read_unit_test.go, resource_crosswork_roles_unit_test.go
+#   tests: resource_crosswork_roles_test.go, data_source_crosswork_roles_test.go
 #   why: the body is a JSON object keyed by API id, and the task permissions need a second, dependent call
 name: Roles
 rest_endpoint: /crosswork/aaa/v1/role

@@ -92,3 +92,98 @@ func testAccCwTrapDestinationConfig_all() string {
 }
 
 // End of section. //template:end testAccConfigAll
+
+// Written by hand: acceptance tests that the generated test cannot express. The generator keeps everything below the last template section.
+
+// SNMP version 3 with authentication and privacy (`AuthPriv`, `AES128`). The main test uses version 2c with a write-only
+// community only.
+func TestAccCwTrapDestinationVariantsV3(t *testing.T) {
+	if os.Getenv("SETTINGS") == "" {
+		t.Skip("skipping test, set environment variable SETTINGS")
+	}
+	config := `resource "crosswork_trap_destination" "test" {
+	name = "cwtest-trap-v3"
+	address = "192.0.2.41"
+	snmp_version = "VERSION_3"
+	username = "cwtest"
+	mode = "AuthPriv"
+	auth_type = "HMACSHA"
+	auth_password = "cwtest-auth-1234"
+	privacy_type = "AES128"
+	privacy_password = "cwtest-priv-1234"
+}
+`
+	var checks []resource.TestCheckFunc
+	checks = append(checks, resource.TestCheckResourceAttr("crosswork_trap_destination.test", "mode", "AuthPriv"))
+	checks = append(checks, resource.TestCheckResourceAttr("crosswork_trap_destination.test", "privacy_type", "AES128"))
+
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{Config: config, Check: resource.ComposeTestCheckFunc(checks...)})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}
+
+// The address is a host name (type `DNS`) and then an IP address. The Update deletes and creates the receiver, because the
+// controller's update does not work, so the change of address type must go through that path. The main test uses an IP
+// address and never changes it.
+func TestAccCwTrapDestinationVariantsHostName(t *testing.T) {
+	if os.Getenv("SETTINGS") == "" {
+		t.Skip("skipping test, set environment variable SETTINGS")
+	}
+	config := func(host, addressType string) string {
+		return `resource "crosswork_trap_destination" "test" {
+	name = "` + host + `"
+	address = "` + host + `"
+	address_type = "` + addressType + `"
+	community = "cwtest-community"
+}
+`
+	}
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{Config: config("as-linux1", "DNS"), Check: resource.TestCheckResourceAttr("crosswork_trap_destination.test", "address", "as-linux1")})
+	steps = append(steps, resource.TestStep{Config: config("192.0.2.2", "IPADDRESS"), Check: resource.TestCheckResourceAttr("crosswork_trap_destination.test", "address", "192.0.2.2")})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}
+
+// A write-only secret is rotated by raising `auth_password_wo_version` with a new `auth_password_wo`, and the port is
+// changed afterwards. The Update deletes and creates the receiver because the controller's update does not work, so the new
+// secret must reach the controller through that path. The main test never changes a secret.
+func TestAccCwTrapDestinationVariantsSecretRotation(t *testing.T) {
+	if os.Getenv("SETTINGS") == "" {
+		t.Skip("skipping test, set environment variable SETTINGS")
+	}
+	config := func(port, version, password string) string {
+		return `resource "crosswork_trap_destination" "test" {
+	name = "cwtest-trap-rotation"
+	address = "192.0.2.42"
+	port = ` + port + `
+	snmp_version = "VERSION_3"
+	username = "cwtest"
+	mode = "AuthNoPriv"
+	auth_type = "HMACSHA"
+	auth_password_wo = "` + password + `"
+	auth_password_wo_version = ` + version + `
+	privacy_type = "NONE"
+}
+`
+	}
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{Config: config("162", "1", "cwtest-auth-1111"), Check: resource.TestCheckResourceAttr("crosswork_trap_destination.test", "port", "162")})
+	steps = append(steps, resource.TestStep{Config: config("162", "2", "cwtest-auth-2222"), Check: resource.TestCheckResourceAttr("crosswork_trap_destination.test", "auth_password_wo_version", "2")})
+	steps = append(steps, resource.TestStep{Config: config("163", "2", "cwtest-auth-2222"), Check: resource.TestCheckResourceAttr("crosswork_trap_destination.test", "port", "163")})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}

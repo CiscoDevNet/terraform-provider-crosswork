@@ -4,7 +4,7 @@
 #   data source: whole file (data_source_crosswork_data_gateway_destinations.go)
 #   model: toBody, fromBody, updateFromBody
 #   helpers: data_gateway_destinations_logic.go
-#   tests: data_gateway_destinations_logic_test.go, data_gateway_destinations_stub_test.go, data_gateway_destinations_variants_test.go, data_source_crosswork_data_gateway_destinations_test.go, data_source_crosswork_data_gateway_destinations_unit_test.go
+#   tests: resource_crosswork_data_gateway_destinations_test.go (the generated test, plus hand-written tests below it: the variants) and data_source_crosswork_data_gateway_destinations_test.go (hand-written, no template sections)
 #   why: the body is a flat map of upper-case text properties (the numbers are strings, the collector overrides are keys like CLI.LINGER_MS_CONFIG), the id is found by name after the create, and every change is a job that reports a failure inside HTTP 200
 name: Data Gateway Destinations
 rest_endpoint: /crosswork/dg-manager/v1/destinations

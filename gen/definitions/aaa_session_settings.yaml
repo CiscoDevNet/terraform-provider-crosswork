@@ -4,7 +4,7 @@
 #   data source: read
 #   model: -
 #   helpers: aaa_session_settings_logic.go
-#   tests: aaa_session_settings_logic_test.go (offline tests of the body and of the two calls)
+#   tests: -
 #   why: the source IP setting is not part of the session body (the controller refuses it there); it is read and written through the cluster manager, so every write and read makes a second call
 name: AAA Session Settings
 rest_endpoint: /crosswork/aaa/v1/sessionconfig

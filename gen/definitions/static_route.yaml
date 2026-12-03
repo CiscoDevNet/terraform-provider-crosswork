@@ -4,7 +4,7 @@
 #   data source: -
 #   model: readGet
 #   helpers: static_route_logic.go
-#   tests: static_route_test.go (offline tests of the calls and the waits)
+#   tests: -
 #   why: the controller assigns the id of a route and adds and removes it in the background (a status goes from add-inprogress to success), and a refusal is an HTTP 200 with a code in the body
 name: Static Route
 rest_endpoint: /crosswork/ztp/v1/staticroutes

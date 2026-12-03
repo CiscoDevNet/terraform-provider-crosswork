@@ -18,51 +18,94 @@
 package provider
 
 import (
+	"os"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 func TestAccCwRoles(t *testing.T) {
-	const res = "crosswork_roles.test"
+	var checks []resource.TestCheckFunc
+	checks = append(checks, resource.TestCheckResourceAttr("crosswork_roles.test", "name", "cwtest-role"))
+	checks = append(checks, resource.TestCheckResourceAttr("crosswork_roles.test", "api_permissions.%", "3"))
+	checks = append(checks, resource.TestCheckResourceAttr("crosswork_roles.test", "api_permissions.cw-fault-events-api", "RW"))
+	checks = append(checks, resource.TestCheckResourceAttr("crosswork_roles.test", "api_permissions.nso-fp-dep-mngr", "RWD"))
+	checks = append(checks, resource.TestCheckResourceAttr("crosswork_roles.test", "api_permissions.inventory_cwinventory", "R"))
+	checks = append(checks, resource.TestCheckResourceAttr("crosswork_roles.test", "task_permissions.#", "3"))
+
+	var steps []resource.TestStep
+	if os.Getenv("SKIP_MINIMUM_TEST") == "" {
+		steps = append(steps, resource.TestStep{ // read-only grants are stored with POST next to GET; they must still read back as R
+			Config: testAccCwRolesConfig_minimum(),
+			Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr("crosswork_roles.test", "api_permissions.inventory_cwinventory", "R"),
+			),
+		})
+	}
+	steps = append(steps, resource.TestStep{
+		Config: testAccCwRolesConfig(false),
+		Check:  resource.ComposeTestCheckFunc(checks...),
+	})
+	steps = append(steps, resource.TestStep{
+		ResourceName:      "crosswork_roles.test",
+		ImportState:       true,
+		ImportStateId:     "cwtest-role",
+		ImportStateVerify: true,
+	})
+
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		Steps: []resource.TestStep{
-			{ // read-only grants are stored with POST next to GET; they must still read back as R
-				Config: testAccCwRoleConfig(false),
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(res, "name", "cwtest-role"),
-					resource.TestCheckResourceAttr(res, "api_permissions.%", "3"),
-					resource.TestCheckResourceAttr(res, "api_permissions.cw-fault-events-api", "RW"),
-					resource.TestCheckResourceAttr(res, "api_permissions.inventory_cwinventory", "R"),
-					resource.TestCheckResourceAttr(res, "task_permissions.#", "3"),
-				),
-			},
-			{
-				Config: testAccCwRoleConfig(true),
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(res, "api_permissions.inventory_cwinventory", "RW"),
-					resource.TestCheckResourceAttr(res, "task_permissions.#", "4"),
-				),
-			},
-			{ // back to the first set: the task goes first, then the API is narrowed
-				Config: testAccCwRoleConfig(false),
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(res, "api_permissions.inventory_cwinventory", "R"),
-					resource.TestCheckResourceAttr(res, "task_permissions.#", "3"),
-				),
-			},
-			{
-				ResourceName:  res,
-				ImportState:   true,
-				ImportStateId: "cwtest-role",
-			},
-		},
+		Steps:                    steps,
 	})
 }
 
-func testAccCwRoleConfig(more bool) string {
+// Grants are widened and then narrowed again: the task goes first, then the API is narrowed, an order the controller
+// imposes. The main test only widens (minimum to all), so it never narrows a grant.
+func TestAccCwRolesLifecycle(t *testing.T) {
+	const res = "crosswork_roles.test"
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{
+		Config: testAccCwRolesConfig(false),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "api_permissions.inventory_cwinventory", "R"),
+			resource.TestCheckResourceAttr(res, "task_permissions.#", "3"),
+		),
+	})
+	steps = append(steps, resource.TestStep{
+		Config: testAccCwRolesConfig(true),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "api_permissions.inventory_cwinventory", "RW"),
+			resource.TestCheckResourceAttr(res, "task_permissions.#", "4"),
+		),
+	})
+	steps = append(steps, resource.TestStep{
+		Config: testAccCwRolesConfig(false),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "api_permissions.inventory_cwinventory", "R"),
+			resource.TestCheckResourceAttr(res, "task_permissions.#", "3"),
+		),
+	})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}
+
+func testAccCwRolesConfig_minimum() string {
+	return `
+resource "crosswork_roles" "test" {
+  name = "cwtest-role"
+  api_permissions = {
+    "inventory_cwinventory" = "R"
+  }
+}
+`
+}
+
+func testAccCwRolesConfig(more bool) string {
 	inventory := "R"
 	tasks := `"id_export_audit_logs_access", "id_view_audit_logs_access", "id_nso_fp_deployment_management"`
 	if more {

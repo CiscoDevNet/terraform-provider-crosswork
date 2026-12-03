@@ -4,7 +4,7 @@
 #   data source: whole file
 #   model: whole file
 #   helpers: collection_jobs_cadence_logic.go
-#   tests: collection_jobs_cadence_stub_test.go, resource_crosswork_collection_jobs_cadence_unit_test.go, data_source_crosswork_collection_jobs_cadence_unit_test.go, resource_crosswork_collection_jobs_cadence_test.go, data_source_crosswork_collection_jobs_cadence_test.go
+#   tests: resource_crosswork_collection_jobs_cadence_test.go, data_source_crosswork_collection_jobs_cadence_test.go
 #   why: the controller keeps one setting for the whole cluster, with no id, and refuses a body that does not hold all four values, so the values the configuration leaves out are read first and sent again; a refused value is a job that fails inside HTTP 200; there is no delete
 name: Collection Jobs Cadence
 rest_endpoint: /crosswork/inventory/v1/devicepackage/cadence
@@ -19,7 +19,6 @@ no_resource: true
 no_data_source: true
 id_path: '!\"collection_jobs_cadence\"'
 # The setting is shared by every user of the cluster, so the acceptance test changes it and puts the original values back.
-skip_minimum_test: true
 doc_category: Data Gateways
 res_description: This resource can manage the cadence of the Crosswork collection jobs.
 ds_description: This data source can read the cadence of the Crosswork collection jobs that Device Lifecycle Management runs itself, the settings of the Collection Jobs Cadence (DLM) panel of the Collection Jobs page.

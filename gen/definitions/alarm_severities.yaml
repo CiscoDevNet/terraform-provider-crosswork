@@ -4,7 +4,7 @@
 #   data source: -
 #   model: imports, toBody, fromBody, updateFromBody, isNull
 #   helpers: alarm_severities_logic.go
-#   tests: alarm_severities_test.go (the grouping, the unknown names, the hidden types and the read), alarm_severities_stub_test.go with resource_crosswork_alarm_severities_unit_test.go and data_source_crosswork_alarm_severities_unit_test.go (the calls and their order against a stub), alarm_severities_lifecycle_test.go (changes on a lab, written back afterwards), and the acceptance test of the data source, which finds its row by name
+#   tests: resource_crosswork_alarm_severities_test.go (the generated test, plus hand-written tests below it: changes against a cluster, written back afterwards) and data_source_crosswork_alarm_severities_test.go (the generated test with its data source section hand-edited: the row is found by name)
 #   why: the catalog of 1300 alarm and event types is fixed and each type is written by name in a call per value, so a write reads the catalog, refuses unknown names and severities of hidden types before any call, groups the names by value and sends only what differs; an import reads no row, and a destroy leaves the values, because the controller has no default to return to
 name: Alarm Severities
 rest_endpoint: /crosswork/alarm/v1/autoclear

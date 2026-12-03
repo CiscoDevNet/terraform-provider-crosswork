@@ -4,7 +4,7 @@
 #   data source: whole file (data_source_crosswork_data_gateway_pools.go)
 #   model: toBody, fromBody, updateFromBody
 #   helpers: data_gateway_pools_logic.go
-#   tests: data_gateway_pools_logic_test.go, data_gateway_pools_stub_test.go, data_source_crosswork_data_gateway_pools_test.go, data_source_crosswork_data_gateway_pools_unit_test.go
+#   tests: data_source_crosswork_data_gateway_pools_test.go (hand-written, no template sections); the resource test is the generated one, resource_crosswork_data_gateway_pools_test.go
 #   why: the body mixes camelCase and snake_case keys and sends numbers as strings, the id comes back as "<uuid> <name>", the gateways come from a second call, and a change is retried while the controller settles
 name: Data Gateway Pools
 rest_endpoint: /crosswork/dg-manager/v2/hapool

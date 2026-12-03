@@ -4,7 +4,7 @@
 #   data source: whole file
 #   model: -
 #   helpers: -
-#   tests: data_source_crosswork_groupings_test.go, data_source_crosswork_groupings_unit_test.go
+#   tests: data_source_crosswork_groupings_test.go
 #   why: the groups of a classifier form a tree, and the response of the group call is nested; one call for each root (direct=false) returns the whole hierarchy, which the data source flattens into a list with the parent and path of each group
 name: Groupings
 rest_endpoint: /crosswork/grouping/v1/grouping/groups

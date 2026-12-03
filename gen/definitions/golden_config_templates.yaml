@@ -4,7 +4,7 @@
 #   data source: whole file
 #   model: whole file
 #   helpers: golden_config_logic.go
-#   tests: resource_crosswork_golden_config_templates_unit_test.go, golden_config_stub_test.go
+#   tests: resource_crosswork_golden_config_templates_test.go, data_source_crosswork_golden_config_templates_test.go
 #   why: the id is an integer that differs from the name, the read is a query followed by a get, the update is by that id, a delete answers HTTP 207, and the controller reorders the variables, tags and product series
 name: Golden Config Templates
 rest_endpoint: /crosswork/cwms/gc/v1/templates

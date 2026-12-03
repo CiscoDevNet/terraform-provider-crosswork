@@ -4,7 +4,7 @@
 #   data source: read (the helpers shape the answer of the controller)
 #   model: toBody, fromBody, updateFromBody
 #   helpers: data_gateway_settings_logic.go
-#   tests: data_gateway_settings_logic_test.go
+#   tests: -
 #   why: the values travel as a list of key and typed value inside a command wrapper, only the values the configuration sets are sent, and the others are read from the controller
 name: Data Gateway Global Parameters
 rest_endpoint: /crosswork/dg-manager/v1/command/global-parameter

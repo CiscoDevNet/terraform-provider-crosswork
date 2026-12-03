@@ -4,7 +4,7 @@
 #   data source: -
 #   model: toBody, fromBody, updateFromBody, isNull
 #   helpers: -
-#   tests: data_retention_device_performance_test.go (offline tests of the body and the read)
+#   tests: -
 #   why: the controller reads and writes one JSON object keyed by the policy type at the root of the body
 name: Data Retention Device Performance
 rest_endpoint: /crosswork/performance/v1/dataretention

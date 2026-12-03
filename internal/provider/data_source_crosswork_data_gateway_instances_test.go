@@ -17,27 +17,33 @@
 
 package provider
 
-// Needs a Crosswork that has Data Gateway instances.
-
 import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
+// Needs a Crosswork that has Data Gateway instances.
 func TestAccDataSourceCwDataGatewayInstances(t *testing.T) {
 	const ds = "data.crosswork_data_gateway_instances.test"
+	var checks []resource.TestCheckFunc
+	checks = append(checks, resource.TestCheckResourceAttrSet(ds, "items.0.id"))
+	checks = append(checks, resource.TestCheckResourceAttrSet(ds, "items.0.name"))
+	checks = append(checks, resource.TestCheckResourceAttrSet(ds, "items.0.role"))
+	checks = append(checks, resource.TestCheckResourceAttrSet(ds, "items.0.oper_state"))
+
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		Steps: []resource.TestStep{{
-			Config: `data "crosswork_data_gateway_instances" "test" {}`,
-			Check: resource.ComposeTestCheckFunc(
-				resource.TestCheckResourceAttrSet(ds, "items.0.id"),
-				resource.TestCheckResourceAttrSet(ds, "items.0.name"),
-				resource.TestCheckResourceAttrSet(ds, "items.0.role"),
-				resource.TestCheckResourceAttrSet(ds, "items.0.oper_state"),
-			),
-		}},
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataSourceCwDataGatewayInstancesConfig(),
+				Check:  resource.ComposeTestCheckFunc(checks...),
+			},
+		},
 	})
+}
+
+func testAccDataSourceCwDataGatewayInstancesConfig() string {
+	return `data "crosswork_data_gateway_instances" "test" {}`
 }

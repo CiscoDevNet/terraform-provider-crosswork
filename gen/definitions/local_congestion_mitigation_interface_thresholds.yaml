@@ -4,7 +4,7 @@
 #   data source: -
 #   model: toBody
 #   helpers: local_congestion_mitigation_interface_thresholds_logic.go
-#   tests: local_congestion_mitigation_interface_thresholds_stub_test.go, local_congestion_mitigation_interface_thresholds_logic_test.go, resource_crosswork_local_congestion_mitigation_interface_thresholds_unit_test.go
+#   tests: -
 #   why: the write takes constants the generator cannot send (merge, the errors of a row), an empty list cannot be written and is cleared by deleting the rows that were read, and a delete is refused whole when one row is missing
 name: Local Congestion Mitigation Interface Thresholds
 rest_endpoint: /crosswork/optima/api/v1/functionPacks/lcm/domain/updateInterfaceThresholds

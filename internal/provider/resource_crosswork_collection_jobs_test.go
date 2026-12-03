@@ -17,10 +17,6 @@
 
 package provider
 
-// Needs a cluster with Crosswork Data Gateway for the destination and the two onboarded devices build-router-1
-// and build-router-2, which the test neither creates nor deletes. A job is deleted before the destination and the tag, because
-// Crosswork does not refuse to delete those while a job uses them.
-
 import (
 	"fmt"
 	"testing"
@@ -28,8 +24,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-func testAccCwCollectionJobsConfig(command string, cadence int, topic string) string {
-	return fmt.Sprintf(`
+const testAccCwCollectionJobsPrerequisitesConfig = `
 resource "crosswork_data_gateway_destinations" "collection_test" {
   name               = "cwtest-gen-collection-destination"
   data_source        = "data-gateway"
@@ -54,7 +49,10 @@ resource "crosswork_tags" "collection_test" {
   name     = "cwtest-gen-collection-tag"
   category = "cwtest-category"
 }
+`
 
+func testAccCwCollectionJobsConfig(command string, cadence int, topic string) string {
+	return fmt.Sprintf(`
 resource "crosswork_collection_jobs" "cli" {
   application_id = "cwtest-gen-app"
   context_id     = "cwtest-gen-cli"
@@ -85,62 +83,72 @@ resource "crosswork_collection_jobs" "snmp" {
     }
   ]
 }
-
-data "crosswork_collection_jobs" "cli" {
-  application_id = crosswork_collection_jobs.cli.application_id
-  context_id     = crosswork_collection_jobs.cli.context_id
-}
 `, command, cadence, topic)
 }
 
+// There is no minimum step: Crosswork rejects a job without a sensor, so the first step is already the smallest valid job.
 func TestAccCwCollectionJobs(t *testing.T) {
-	const cli, snmp, ds = "crosswork_collection_jobs.cli", "crosswork_collection_jobs.snmp", "data.crosswork_collection_jobs.cli"
+	const cli, snmp = "crosswork_collection_jobs.cli", "crosswork_collection_jobs.snmp"
+	var checks []resource.TestCheckFunc
+	checks = append(checks, resource.TestCheckResourceAttr(cli, "id", "cwtest-gen-app,cwtest-gen-cli"))
+	checks = append(checks, resource.TestCheckResourceAttr(cli, "devices.#", "2"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr(cli, "devices.*", "build-router-1"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr(cli, "devices.*", "build-router-2"))
+	checks = append(checks, resource.TestCheckResourceAttr(cli, "destination", "cwtest-gen-collection-destination"))
+	checks = append(checks, resource.TestCheckResourceAttr(cli, "cli_sensors.0.command", "show version"))
+	checks = append(checks, resource.TestCheckResourceAttr(cli, "cli_sensors.0.cadence", "60"))
+	checks = append(checks, resource.TestCheckResourceAttr(cli, "cli_sensors.0.topic", "cwtest-topic"))
+	checks = append(checks, resource.TestCheckResourceAttr(snmp, "device_tag", "cwtest-gen-collection-tag"))
+	checks = append(checks, resource.TestCheckResourceAttr(snmp, "snmp_sensors.0.oid", "1.3.6.1.2.1.1.5"))
+	checks = append(checks, resource.TestCheckResourceAttr(snmp, "snmp_sensors.0.operation", "WALK"))
+	checks = append(checks, resource.TestCheckResourceAttr(snmp, "snmp_sensors.0.cadence", "60"))
+
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{
+		Config: testAccCwCollectionJobsPrerequisitesConfig + testAccCwCollectionJobsConfig("show version", 60, "cwtest-topic"),
+		Check:  resource.ComposeTestCheckFunc(checks...),
+	})
+	steps = append(steps, resource.TestStep{
+		ResourceName:      cli,
+		ImportState:       true,
+		ImportStateId:     "cwtest-gen-app,cwtest-gen-cli",
+		ImportStateVerify: true,
+	})
+	steps = append(steps, resource.TestStep{
+		ResourceName:      snmp,
+		ImportState:       true,
+		ImportStateId:     "cwtest-gen-app,cwtest-gen-snmp",
+		ImportStateVerify: true,
+	})
+
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		Steps: []resource.TestStep{
-			{
-				Config: testAccCwCollectionJobsConfig("show version", 60, "cwtest-topic"),
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(cli, "id", "cwtest-gen-app,cwtest-gen-cli"),
-					resource.TestCheckResourceAttr(cli, "devices.#", "2"),
-					resource.TestCheckTypeSetElemAttr(cli, "devices.*", "build-router-1"),
-					resource.TestCheckTypeSetElemAttr(cli, "devices.*", "build-router-2"),
-					resource.TestCheckResourceAttr(cli, "destination", "cwtest-gen-collection-destination"),
-					resource.TestCheckResourceAttr(cli, "cli_sensors.0.command", "show version"),
-					resource.TestCheckResourceAttr(cli, "cli_sensors.0.cadence", "60"),
-					resource.TestCheckResourceAttr(cli, "cli_sensors.0.topic", "cwtest-topic"),
-					resource.TestCheckResourceAttr(snmp, "device_tag", "cwtest-gen-collection-tag"),
-					resource.TestCheckResourceAttr(snmp, "snmp_sensors.0.oid", "1.3.6.1.2.1.1.5"),
-					resource.TestCheckResourceAttr(snmp, "snmp_sensors.0.operation", "WALK"),
-					resource.TestCheckResourceAttr(snmp, "snmp_sensors.0.cadence", "60"),
-					resource.TestCheckResourceAttr(ds, "collector_type", "CLI"),
-					resource.TestCheckResourceAttr(ds, "devices.#", "2"),
-					resource.TestCheckResourceAttr(ds, "cli_sensors.0.command", "show version"),
-					resource.TestCheckResourceAttrSet(ds, "status"),
-					resource.TestCheckResourceAttrSet(ds, "phase"),
-				),
-			},
-			{
-				Config: testAccCwCollectionJobsConfig("show clock", 120, "cwtest-topic-2"),
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(cli, "cli_sensors.0.command", "show clock"),
-					resource.TestCheckResourceAttr(cli, "cli_sensors.0.cadence", "120"),
-					resource.TestCheckResourceAttr(cli, "cli_sensors.0.topic", "cwtest-topic-2"),
-				),
-			},
-			{
-				ResourceName:      cli,
-				ImportState:       true,
-				ImportStateId:     "cwtest-gen-app,cwtest-gen-cli",
-				ImportStateVerify: true,
-			},
-			{
-				ResourceName:      snmp,
-				ImportState:       true,
-				ImportStateId:     "cwtest-gen-app,cwtest-gen-snmp",
-				ImportStateVerify: true,
-			},
-		},
+		Steps:                    steps,
+	})
+}
+
+// The command, cadence and topic of the sensor of the CLI job are replaced in place. The main test has no minimum step to
+// update from: it creates the job once and never changes it.
+func TestAccCwCollectionJobsLifecycle(t *testing.T) {
+	const cli = "crosswork_collection_jobs.cli"
+	var steps []resource.TestStep
+	steps = append(steps, resource.TestStep{
+		Config: testAccCwCollectionJobsPrerequisitesConfig + testAccCwCollectionJobsConfig("show version", 60, "cwtest-topic"),
+		Check:  resource.TestCheckResourceAttr(cli, "cli_sensors.0.command", "show version"),
+	})
+	steps = append(steps, resource.TestStep{
+		Config: testAccCwCollectionJobsPrerequisitesConfig + testAccCwCollectionJobsConfig("show clock", 120, "cwtest-topic-2"),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(cli, "cli_sensors.0.command", "show clock"),
+			resource.TestCheckResourceAttr(cli, "cli_sensors.0.cadence", "120"),
+			resource.TestCheckResourceAttr(cli, "cli_sensors.0.topic", "cwtest-topic-2"),
+		),
+	})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
 	})
 }

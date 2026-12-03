@@ -25,16 +25,25 @@ import (
 
 // Every cluster has the root device access group, ALL-ACCESS. Its id is not the same on every cluster.
 func TestAccDataSourceCwGroupings(t *testing.T) {
+	var checks []resource.TestCheckFunc
+	checks = append(checks, resource.TestCheckTypeSetElemNestedAttrs("data.crosswork_groupings.test", "items.*", map[string]string{
+		"name":              "ALL-ACCESS",
+		"discovery_type":    "StaticSystem",
+		"subgroups_allowed": "true",
+	}))
+
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		Steps: []resource.TestStep{{
-			Config: `data "crosswork_groupings" "test" { classifier = "DeviceAccess" }`,
-			Check: resource.TestCheckTypeSetElemNestedAttrs("data.crosswork_groupings.test", "items.*", map[string]string{
-				"name":              "ALL-ACCESS",
-				"discovery_type":    "StaticSystem",
-				"subgroups_allowed": "true",
-			}),
-		}},
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataSourceCwGroupingsConfig(),
+				Check:  resource.ComposeTestCheckFunc(checks...),
+			},
+		},
 	})
+}
+
+func testAccDataSourceCwGroupingsConfig() string {
+	return `data "crosswork_groupings" "test" { classifier = "DeviceAccess" }`
 }
