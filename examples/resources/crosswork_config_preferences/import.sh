@@ -1,0 +1,1 @@
+terraform import crosswork_config_preferences.example "config_preferences"

@@ -1,0 +1,70 @@
+---
+# hand-written:
+#   resource: whole file
+#   data source: whole file
+#   model: whole file
+#   helpers: config_template_logic.go
+#   tests: resource_crosswork_config_template_jobs_test.go, data_source_crosswork_config_template_jobs_test.go
+#   why: one resource deploys a template to many devices with a value set for each, waits for the job under a lock that serialises deployments, reads the result of each device, and has no drift read or delete because a deploy has no undo
+name: Config Template Jobs
+rest_endpoint: /crosswork/config/v1/templates/deploy-template
+res_description: This resource deploys a Device Configuration Template to devices.
+ds_description: This data source can read the last deployment of a Device Configuration Template.
+no_resource: true
+no_data_source: true
+# A deploy has no undo and the read returns the state unchanged, so an import has no devices or values to restore.
+no_import: true
+doc_category: Configuration Templates
+attributes:
+  - model_name: template_name
+    type: String
+    id: true
+    requires_replace: true
+    description: Name of the template to deploy
+    example: cwtest-loopback
+  - model_name: version
+    type: Int64
+    default_value: 1
+    min_int: 1
+    description: Version of the template
+    example: 1
+  - model_name: backup_before_deploy
+    type: Bool
+    default_value: false
+    description: Back up the configuration of the device before the deploy
+    example: false
+  - model_name: rollback_on_failure
+    type: Bool
+    default_value: false
+    description: Roll back the configuration of the device when the deploy fails
+    example: false
+  - model_name: deployment_timeout
+    type: Int64
+    default_value: 900
+    min_int: 10
+    max_int: 86400
+    description: Seconds to wait for the job to finish, counted from when the job starts; it only limits how long Terraform waits and is not part of the Crosswork configuration
+    example: 900
+  - model_name: trigger
+    type: String
+    description: A value, such as a hash of the script and its template-level values, that deploys the template again to all devices when it changes.
+    example: 3f2a9c
+  - model_name: devices
+    type: Map
+    mandatory: true
+    description: The devices the template is deployed to, by inventory id, each with the full set of values to send
+    attributes:
+      - model_name: variables
+        type: List
+        description: The value of every variable of the template for this device
+        attributes:
+          - model_name: name
+            type: String
+            mandatory: true
+            description: Variable name
+            example: loopback_number
+          - model_name: value
+            type: String
+            mandatory: true
+            description: The value, as text
+            example: '99'

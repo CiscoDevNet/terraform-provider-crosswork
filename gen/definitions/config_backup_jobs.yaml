@@ -1,0 +1,101 @@
+---
+# hand-written:
+#   resource: create, read, update, delete
+#   data source: - (no_data_source)
+#   model: -
+#   helpers: config_backup_jobs_logic.go
+#   tests: -
+#   why: the controller answers 202 and drops some schedules, answers an empty body for a missing job, never returns the devices or the start time of a weekly or monthly job, and a job that is running comes back after a delete
+name: Config Backup Jobs
+rest_endpoint: /crosswork/config/v1/schedule-config-backup-job
+no_data_source: true
+get_no_id: true
+id_from_attribute: true
+# A job needs devices, so there is no minimum test.
+skip_minimum_test: true
+# The read hides the start time, the devices and the groups, so an import cannot restore them.
+no_import: true
+doc_category: Device Management
+res_description: This resource schedules a backup of the configuration of devices.
+attributes:
+  - model_name: name
+    type: String
+    id: true
+    requires_replace: true
+    mandatory: true
+    description: Name of the backup job. It starts with a letter or digit, may contain letters, digits, `_`, `@`, `.`, `:` and `-`, and is at most 128 characters long
+    example: cwtest-backup
+  - model_name: start_at_time
+    type: String
+    mandatory: true
+    description: Start of the schedule, in UTC, as `YYYY-MM-DDTHH:MM:SSZ`. It must be in the future when the job is created or updated, as Crosswork refuses a start in the past. Once the start has passed, move it to a future time to change the job
+    example: '2030-01-01T10:00:00Z'
+  - model_name: repeat_every_hours
+    type: Int64
+    min_int: 1
+    max_int: 23
+    description: Repeat the backup every this many hours. Set exactly one of `repeat_every_hours`, `repeat_every_days`, `repeat_every_week_days` and `repeat_every_months`
+    example: 4
+  - model_name: repeat_every_days
+    exclude_test: true
+    type: Int64
+    min_int: 1
+    max_int: 31
+    description: Repeat the backup every this many days
+    example: 1
+  - model_name: repeat_every_week_days
+    exclude_test: true
+    type: Set
+    element_type: String
+    description: Repeat the backup every week on these days, from `MONDAY`, `TUESDAY`, `WEDNESDAY`, `THURSDAY`, `FRIDAY`, `SATURDAY` and `SUNDAY`
+    example: MONDAY
+  - model_name: repeat_every_months
+    exclude_test: true
+    type: Int64
+    min_int: 1
+    max_int: 12
+    description: Repeat the backup every this many months
+    example: 1
+  - model_name: devices
+    type: Set
+    element_type: String
+    description: Inventory ids of the devices to back up. Set either `devices` or `device_groups`
+    example: cwtest-device
+    test_value: '[crosswork_network_devices.backup_test.id]'
+  - model_name: device_groups
+    exclude_test: true
+    type: Set
+    element_type: String
+    description: Ids of the device groups to back up. Set either `devices` or `device_groups`
+    example: 2661ed2d-11fb-49c4-9f9f-f71f1c12767b
+
+test_prerequisites: |
+  resource "crosswork_credential_profiles" "backup_test" {
+    profile = "cwtest-gen-backup-profile"
+    credentials = [
+      {
+        type      = "ROBOT_USERPASS_SSH"
+        user_name = "cwtest"
+        password  = "Cwtest-Password-1"
+      }
+    ]
+  }
+
+  resource "crosswork_network_devices" "backup_test" {
+    name               = "cwtest-gen-backup-device"
+    host_name          = "cwtest-gen-backup-device"
+    credential_profile = crosswork_credential_profiles.backup_test.id
+    software_type      = "IOS XR"
+    capabilities       = ["YANG_CLI"]
+    connectivity = [{
+      protocol      = "ROBOT_MSVC_TRANS_SSH"
+      ip_address    = "192.0.2.245"
+      prefix_length = 24
+      port          = 22
+    }]
+
+    # Crosswork can move the admin state itself: an embedded data gateway pool attaches a new device and brings it up
+    lifecycle {
+      ignore_changes = [admin_state]
+    }
+  }

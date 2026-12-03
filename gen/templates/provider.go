@@ -432,6 +432,8 @@ func (p *CwProvider) Resources(ctx context.Context) []func() resource.Resource {
 		NewGoldenConfigGlobalVariablesResource,
 		NewGoldenConfigTemplatesResource,
 		NewGoldenConfigJobsResource,
+		NewConfigTemplatesResource,
+		NewConfigTemplateJobsResource,
 		NewCollectionJobsResource,
 		NewCollectionJobsCadenceResource,
 	}
@@ -450,6 +452,8 @@ func (p *CwProvider) DataSources(ctx context.Context) []func() datasource.DataSo
 		NewGoldenConfigGlobalVariablesDataSource,
 		NewGoldenConfigTemplatesDataSource,
 		NewGoldenConfigJobsDataSource,
+		NewConfigTemplatesDataSource,
+		NewConfigTemplateJobsDataSource,
 		NewDataGatewayPoolsDataSource,
 		NewDataGatewayInstancesDataSource,
 		NewDataGatewayDestinationsDataSource,

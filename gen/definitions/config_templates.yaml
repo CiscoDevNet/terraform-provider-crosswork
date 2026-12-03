@@ -1,0 +1,105 @@
+---
+# hand-written:
+#   resource: whole file
+#   data source: whole file
+#   model: whole file
+#   helpers: config_template_logic.go
+#   tests: -
+#   why: the create answers 204 without an id, the read of a missing name is an empty list and not a 404, a higher version adds a version while the same one overwrites, the delete takes the names in a body, and the controller returns the variables in an order of its own
+name: Config Templates
+rest_endpoint: /crosswork/config/v1/templates
+res_description: This resource can manage a Device Configuration Template.
+ds_description: This data source can read a Device Configuration Template.
+no_resource: true
+no_data_source: true
+doc_category: Configuration Templates
+attributes:
+  - model_name: name
+    type: String
+    id: true
+    requires_replace: true
+    description: Template name, 1 to 149 letters, digits, underscores and hyphens
+    example: cwtest-loopback
+  - model_name: configlet
+    type: String
+    mandatory: true
+    description: The script, written in Velocity (VTL) with `${variable}` references
+    example: "interface Loopback${loopback_number}\n description ${network_role}\n"
+  - model_name: description
+    type: String
+    description: Description
+    example: Loopback with a description
+  - model_name: notes
+    type: String
+    description: Note of the version
+    example: Initial version
+  - model_name: tags
+    type: Set
+    element_type: String
+    description: Labels of the template
+    example: '["lab"]'
+  - model_name: category
+    type: String
+    enum_values: [DEVICE, INTERFACE, MODULE]
+    default_value: DEVICE
+    description: Category of the template
+    example: DEVICE
+  - model_name: device_types
+    type: Set
+    element_type: String
+    description: Device types the template is meant for
+    example: '["Cisco IOS XRv 9000 Router"]'
+  - model_name: users
+    type: Set
+    element_type: String
+    description: Users that may deploy the template
+    example: '["ops1"]'
+  - model_name: read_template
+    type: Bool
+    default_value: false
+    description: Make a read template, which is meant for show commands
+    example: false
+  - model_name: version
+    type: Int64
+    default_value: 1
+    min_int: 1
+    description: Version of the template. A higher version adds a version and keeps the older one, the same version is overwritten, and a lower version is refused
+    example: 1
+  - model_name: variables
+    type: List
+    description: Variables of the script
+    attributes:
+      - model_name: name
+        type: String
+        mandatory: true
+        description: Variable name, as used in the script
+        example: loopback_number
+      - model_name: display_name
+        type: String
+        description: Name shown in the Crosswork UI; the name of the variable when it is not set
+        example: Loopback number
+      - model_name: description
+        type: String
+        description: Description of the variable
+        example: Number of the loopback
+      - model_name: type
+        type: String
+        mandatory: true
+        enum_values: [string, integer, ipv4Address, dropdown, radioButton, checkbox, textArea]
+        description: Type of the variable
+        example: integer
+      - model_name: value
+        type: String
+        mandatory: true
+        description: The value of the variable, always as text; `true` or `false` for a checkbox
+        example: '99'
+      - model_name: options
+        type: List
+        element_type: String
+        description: The choices of a dropdown or radio button
+        example: '["lab", "core"]'
+      - model_name: mandatory
+        type: Bool
+        default_value: false
+        description: The variable must have a value when the template is deployed
+        example: false
