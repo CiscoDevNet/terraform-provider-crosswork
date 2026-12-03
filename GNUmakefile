@@ -22,9 +22,8 @@ ifeq ($(origin DEBUG),environment)
     DEBUG :=
 endif
 
-# Run the acceptance tests (the TestAcc* tests) against the Crosswork cluster of the .env file
+# Run the acceptance tests against the Crosswork cluster of the .env file
 # Usage: make test [NAME="Definition Name"] [DEBUG=1]
-# The offline unit tests are not part of it: use make unit
 # DEBUG=1 sets TF_LOG=DEBUG, clears any TF_LOG_PATH and writes the full output, Terraform log included, to test-output.log; the terminal shows the test results only
 # NAME must be a definition name (e.g., "Users", "Network Devices") matching the name: field in gen/definitions/*.yaml
 # Tests that need a tag skip themselves when it is not set in .env
@@ -61,14 +60,14 @@ test:
 .PHONY: testacc
 testacc: test
 
-# Run the offline unit tests, which need no cluster; the acceptance tests skip themselves because TF_ACC is not set
+# Run the offline unit tests
 # Usage: make unit [TESTARGS="-run TestPool"] [DEBUG=1]
 # DEBUG=1 runs the tests verbosely with TF_LOG=DEBUG and writes the full output to unit-output.log; the terminal shows the test results only
 # It clears any TF_LOG_PATH so that the Terraform log goes into the same file
 .PHONY: unit
 unit:
 	$(if $(DEBUG),@echo "Debug mode enabled - the full output is written to unit-output.log and the terminal shows the test results only")
-	@env -u TF_ACC $(if $(DEBUG),-u TF_LOG_PATH TF_LOG=DEBUG) go test $(if $(DEBUG),-v) ./... -count 1 $(TESTARGS) $(if $(DEBUG),2>&1 | tee unit-output.log | { $(LOGFILTER); })
+	@env -u TF_ACC $(if $(DEBUG),-u TF_LOG_PATH TF_LOG=DEBUG) go test $(if $(DEBUG),-v) ./... -count 1 -skip '^TestAcc' $(TESTARGS) $(if $(DEBUG),2>&1 | tee unit-output.log | { $(LOGFILTER); })
 
 # Regenerate the code, the examples and the documentation from the definitions
 # Usage: make gen
