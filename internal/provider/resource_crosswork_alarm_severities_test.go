@@ -146,9 +146,9 @@ func alarmRestore(t *testing.T, c *cw.Client, snapshot map[string]gjson.Result) 
 	}
 }
 
-func alarmLabCheck(t *testing.T, c *cw.Client, name, severity string, minutes int64) resource.TestCheckFunc {
+func alarmLabCheck(t *testing.T, lab func() *cw.Client, name, severity string, minutes int64) resource.TestCheckFunc {
 	return func(*terraform.State) error {
-		row, found := alarmLabRows(t, c)[name]
+		row, found := alarmLabRows(t, lab())[name]
 		if !found {
 			return fmt.Errorf("%q is not on the cluster", name)
 		}
@@ -168,14 +168,20 @@ func TestAccCwAlarmSeveritiesLifecycle(t *testing.T) {
 	if os.Getenv("SETTINGS") == "" {
 		t.Skip("skipping test, set environment variable SETTINGS")
 	}
-	c := alarmLabClient(t)
-	snapshot := alarmLabRows(t, c)
-	for _, name := range alarmLifecycleNames {
-		if _, found := snapshot[name]; !found {
-			t.Skipf("the cluster has no alarm type %q", name)
+	// The cluster is read and restored in PreCheck, which runs only when TF_ACC is set, so a skipped run never reaches it.
+	var c *cw.Client
+	lab := func() *cw.Client { return c }
+	preCheck := func() {
+		testAccPreCheck(t)
+		c = alarmLabClient(t)
+		snapshot := alarmLabRows(t, c)
+		for _, name := range alarmLifecycleNames {
+			if _, found := snapshot[name]; !found {
+				t.Skipf("the cluster has no alarm type %q", name)
+			}
 		}
+		t.Cleanup(func() { alarmRestore(t, c, snapshot) })
 	}
-	t.Cleanup(func() { alarmRestore(t, c, snapshot) })
 
 	const res = "crosswork_alarm_severities.test"
 	var steps []resource.TestStep
@@ -186,10 +192,10 @@ func TestAccCwAlarmSeveritiesLifecycle(t *testing.T) {
     { name = "L2-ELMI-4-AIPC", auto_clear_minutes = 300 }`),
 		Check: resource.ComposeTestCheckFunc(
 			resource.TestCheckResourceAttr(res, "severities.#", "4"),
-			alarmLabCheck(t, c, "AUTO-AMPLI-MISMATCH", "Minor", 0),
-			alarmLabCheck(t, c, "AUTO-LASER-SHUT", "Major", 120),
-			alarmLabCheck(t, c, "DWDM-5-G709ALARM description", "", 60),
-			alarmLabCheck(t, c, "L2-ELMI-4-AIPC", "", 300),
+			alarmLabCheck(t, lab, "AUTO-AMPLI-MISMATCH", "Minor", 0),
+			alarmLabCheck(t, lab, "AUTO-LASER-SHUT", "Major", 120),
+			alarmLabCheck(t, lab, "DWDM-5-G709ALARM description", "", 60),
+			alarmLabCheck(t, lab, "L2-ELMI-4-AIPC", "", 300),
 		),
 	})
 	steps = append(steps, resource.TestStep{
@@ -198,9 +204,9 @@ func TestAccCwAlarmSeveritiesLifecycle(t *testing.T) {
     { name = "L2-ELMI-4-AIPC", auto_clear_minutes = 1440 }`),
 		Check: resource.ComposeTestCheckFunc(
 			resource.TestCheckResourceAttr(res, "severities.#", "2"),
-			alarmLabCheck(t, c, "AUTO-AMPLI-MISMATCH", "Warning", 0),
-			alarmLabCheck(t, c, "L2-ELMI-4-AIPC", "", 1440),
-			alarmLabCheck(t, c, "AUTO-LASER-SHUT", "Major", 120),
+			alarmLabCheck(t, lab, "AUTO-AMPLI-MISMATCH", "Warning", 0),
+			alarmLabCheck(t, lab, "L2-ELMI-4-AIPC", "", 1440),
+			alarmLabCheck(t, lab, "AUTO-LASER-SHUT", "Major", 120),
 		),
 	})
 	steps = append(steps, resource.TestStep{
@@ -212,7 +218,7 @@ func TestAccCwAlarmSeveritiesLifecycle(t *testing.T) {
 	})
 
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t) },
+		PreCheck:                 preCheck,
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps:                    steps,
 	})

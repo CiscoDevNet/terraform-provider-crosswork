@@ -136,10 +136,8 @@ resource "crosswork_assign_devices_to_data_gateway" "test" {
 `
 }
 
+// skipWithoutCdgDevices reads the cluster, so it runs in PreCheck, which only runs when TF_ACC is set.
 func skipWithoutCdgDevices(t *testing.T) {
-	if os.Getenv("CLUSTER") == "" {
-		t.Skip("skipping test, set environment variable CLUSTER")
-	}
 	c := testDeviceClient(t)
 	found, err := lookupDevices(c, []string{cdgDeviceA, cdgDeviceB})
 	if err != nil {
@@ -177,7 +175,9 @@ func cdgMembers(want ...string) resource.TestCheckFunc {
 
 // Members are added and removed. The main test only assigns the set once.
 func TestAccCwAssignDevicesToDataGatewayMembers(t *testing.T) {
-	skipWithoutCdgDevices(t)
+	if os.Getenv("CLUSTER") == "" {
+		t.Skip("skipping test, set environment variable CLUSTER")
+	}
 	var steps []resource.TestStep
 	steps = append(steps, resource.TestStep{
 		Config: cdgConfig(cdgDeviceA),
@@ -196,7 +196,7 @@ func TestAccCwAssignDevicesToDataGatewayMembers(t *testing.T) {
 	})
 
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t) },
+		PreCheck:                 func() { testAccPreCheck(t); skipWithoutCdgDevices(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps:                    steps,
 	})
