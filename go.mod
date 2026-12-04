@@ -11,7 +11,7 @@ require (
 	github.com/hashicorp/terraform-plugin-testing v1.16.0
 	github.com/netascode/go-crosswork v0.1.3
 	github.com/tidwall/gjson v1.20.7
-	github.com/tidwall/sjson v1.2.5
+	github.com/tidwall/sjson v1.2.11
 	golang.org/x/tools v0.53.0
 	gopkg.in/yaml.v3 v3.0.1
 )
