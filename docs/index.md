@@ -1,19 +1,19 @@
 ---
 page_title: "Provider: Crosswork"
 description: |-
-  Use the Crosswork provider to manage a Cisco Crosswork Network Controller (CNC) cluster through its REST API.
+  Use the Crosswork provider to manage a Cisco Crosswork cluster through its REST API.
 ---
 
-# Cisco Crosswork Network Controller Provider
+# Cisco Crosswork Provider
 
-Use the Crosswork provider to manage a Cisco Crosswork Network Controller (CNC) cluster through its REST API.
+Use the Crosswork provider to manage a Cisco Crosswork cluster through its REST API.
 
 All resources and data sources have been tested with the following releases.
 
 | Platform                     | Version |
 | ---------------------------- | ------- |
-| Crosswork Network Controller | 7.2.0   |
-| Crosswork Network Controller | 7.2.1   |
+| Cisco Crosswork              | 7.2.0   |
+| Cisco Crosswork              | 7.2.1   |
 | TSDN Function pack           | 7.2.1   |
 
 ## Requirements

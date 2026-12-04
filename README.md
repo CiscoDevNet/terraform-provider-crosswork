@@ -1,15 +1,15 @@
 [![Tests](https://github.com/CiscoDevNet/terraform-provider-crosswork/actions/workflows/test.yml/badge.svg)](https://github.com/CiscoDevNet/terraform-provider-crosswork/actions/workflows/test.yml)
 
-# Terraform Provider Cisco Crosswork Network Controller
+# Terraform Provider Cisco Crosswork
 
-The Crosswork provider provides resources to interact with a Cisco Crosswork Network Controller (CNC) instance. It communicates with Crosswork via its REST API.
+The Crosswork provider provides resources to interact with a Cisco Crosswork cluster. It communicates with Crosswork via its REST API.
 
 All resources and data sources have been tested with the following releases.
 
 | Platform | Version |
 | -------- | ------- |
-| Crosswork Network Controller | 7.2.0 |
-| Crosswork Network Controller | 7.2.1 |
+| Cisco Crosswork | 7.2.0 |
+| Cisco Crosswork | 7.2.1 |
 | TSDN Function pack | 7.2.1 |
 
 Documentation: <https://registry.terraform.io/providers/CiscoDevNet/crosswork/latest>
