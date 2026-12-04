@@ -9,7 +9,7 @@ require (
 	github.com/hashicorp/terraform-plugin-go v0.31.0
 	github.com/hashicorp/terraform-plugin-log v0.11.0
 	github.com/hashicorp/terraform-plugin-testing v1.16.0
-	github.com/netascode/go-crosswork v0.1.3
+	github.com/netascode/go-crosswork v0.1.4
 	github.com/tidwall/gjson v1.20.7
 	github.com/tidwall/sjson v1.2.11
 	golang.org/x/tools v0.53.0
